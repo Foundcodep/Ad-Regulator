@@ -8,7 +8,7 @@ if [ -x "$BIN" ]; then
     "$BIN" --uninstall
     result=$?
     [ "$result" -eq 0 ] && exit 0
-    echo "AD Killer 卸载未完成（退出码 $result），数据保留" >&2
+    echo "Ad Regulator 卸载未完成（退出码 $result），数据保留" >&2
     exit "$result"
 fi
 echo "引擎二进制缺失，无法核验清理，数据保留" >&2

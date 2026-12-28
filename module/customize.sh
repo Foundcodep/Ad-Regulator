@@ -1,5 +1,5 @@
 #!/system/bin/sh
-# AD Killer（by dp）安装脚本
+# Ad Regulator（by dp）安装脚本
 # 特性：
 #   - 安装前自动修正 /data/adb 权限，任何设备直接可装
 #   - 全新安装应用默认设置（精简规则源、开机自启、关闭 DNS 日志、12 小时同步）
@@ -8,7 +8,7 @@
 
 ui_print " "
 ui_print "======================================"
-ui_print "    AD Killer（by dp）流量拦截引擎"
+ui_print "    Ad Regulator（by dp）流量拦截引擎"
 ui_print "======================================"
 ui_print " "
 
