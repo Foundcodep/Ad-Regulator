@@ -88,6 +88,8 @@ footer{color:var(--mut);font-size:11.5px;text-align:center;margin:6px 0 2px}
       <span class="pill off" id="hPill">读取中…</span>
     </div>
     <div class="kv"><span>规则命中（本次守护）</span><b id="hHits">–</b></div>
+    <div class="note" id="hHitsNote"></div>
+    <div class="kv"><span>已检查流量（DNS / TLS）</span><b id="hPkts">–</b></div>
     <div class="kv"><span>上次规则更新</span><b id="hUpd">–</b></div>
     <div class="kv"><span>白名单域名</span><b id="hWhite">–</b></div>
     <div id="hHint" class="warn" hidden></div>
@@ -112,10 +114,11 @@ footer{color:var(--mut);font-size:11.5px;text-align:center;margin:6px 0 2px}
     <h2>规则来源</h2>
     <div id="srcList"><p class="note" style="margin:0">读取中…</p></div>
     <div class="btns">
+      <button id="bPreset" class="sec">强力预设</button>
       <button id="bAddSrc" class="sec">新增来源</button>
       <button id="bSaveSrc">保存来源</button>
     </div>
-    <p class="note">保存成功后需到「概览」点「同步开源规则」才会生效。内置 HaGeZi 项不可删除，只能开关和换配方。</p>
+    <p class="note">保存成功后需到「概览」点「同步开源规则」才会生效。内置 HaGeZi 已隐藏并在保存时自动停用。</p>
   </div>
   <div class="card">
     <h2>自定义规则</h2>
@@ -258,14 +261,41 @@ $('#mOk').onclick=()=>{const v=$('#mInput').value;$('#modal').classList.remove('
 /* ---------- 概览 ---------- */
 const S={eng:null,cur:'v-home'};
 function pill(st,txt,cls){$('#hPill').textContent=txt;$('#hPill').className='pill '+cls}
+const isInt=v=>Number.isSafeInteger(v)&&v>=0;
+const BOOT_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function metricOwner(m,d){
+  return !!m && m.owner_verified===true && isInt(m.owner_pid) && m.owner_pid>0 &&
+    m.owner_pid===d.daemon_pid && isInt(m.owner_started) && m.owner_started>0 &&
+    BOOT_RE.test(String(m.owner_boot||''));
+}
+function metricState(d){
+  const m=d&&d.metrics;
+  if(!d||!d.running)return {value:null,note:'本次守护未运行'};
+  if(!m)return {value:null,note:'等待统计数据'};
+  if(!['current','stale'].includes(m.status))return {value:null,note:'统计归属未核实'};
+  if(!metricOwner(m,d))return {value:null,note:'统计归属未核实'};
+  if(!isInt(m.block_suffix_hits)||!isInt(m.block_exact_hits))return {value:null,note:'统计内容未能核实'};
+  const total=m.block_suffix_hits+m.block_exact_hits;
+  if(!Number.isSafeInteger(total))return {value:null,note:'统计内容未能核实'};
+  if(m.status==='stale')return {value:total,note:'统计已过期，保留上次记录'};
+  return {value:total,note:'规则命中次数 · 守护重启后重新累计'};
+}
+function metricPackets(d){
+  const m=d&&d.metrics;
+  if(!d||!d.running||!m||!['current','stale'].includes(m.status)||!metricOwner(m,d))return null;
+  if(!isInt(m.dns_packets)||!isInt(m.tls_packets))return null;
+  return {dns:m.dns_packets,tls:m.tls_packets,total:m.dns_packets+m.tls_packets};
+}
 async function refreshHome(){
   const r=await api.status(),d=lastJson(r.stdout);
   if(!d){pill('','状态未知','off');return}
   S.eng=d;
   $('#hRules').textContent=fmt(d.rules_black);
   $('#hWhite').textContent=fmt(d.rules_white);
-  const m=d.metrics||{};
-  $('#hHits').textContent=fmt((m.block_suffix_hits||0)+(m.block_exact_hits||0));
+  const hs=metricState(d),pk=metricPackets(d);
+  $('#hHits').textContent=hs.value===null?'—':fmt(hs.value);
+  $('#hHitsNote').textContent=hs.note;
+  $('#hPkts').textContent=pk?fmt(pk.dns)+' / '+fmt(pk.tls):'—';
   $('#hUpd').textContent=d.rules_updated_at>0?new Date(d.rules_updated_at*1000).toLocaleString('zh-CN'):'从未';
   if(d.running&&d.iptables_active)pill(d,'拦截中','on');
   else if(d.running)pill(d,'启动中','mid');
@@ -276,6 +306,10 @@ async function refreshHome(){
   if(d.running&&d.daemon_image_current===false)hints.push('升级待生效：运行中的守护还是旧映像，点「启动守护」可切换。');
   if(d.apply&&d.apply.status==='failed')hints.push('上次配置应用失败：'+(d.apply.error||'请在概览重新启动守护。'));
   if(d.last_error)hints.push('上次错误：'+d.last_error);
+  if(d.running&&hs.value===0&&pk&&pk.total>0&&d.metrics&&d.metrics.status==='current')
+    hints.push('已检查 '+fmt(pk.total)+' 个 DNS/TLS 包但未命中规则：请确认规则已同步，且未开启私人 DNS、VPN/代理或 QUIC。');
+  if(d.running&&pk&&pk.total===0)
+    hints.push('守护已启动但尚未检查到 53/80/443 流量：请检查是否开启了私人 DNS、VPN/代理或 QUIC。');
   const h=$('#hHint');h.hidden=!hints.length;h.textContent=hints.join('\n');
   applyEngToSettings();
 }
@@ -331,13 +365,42 @@ async function doDiag(){
 }
 
 /* ---------- 规则：来源 ---------- */
-let srcRows=[],srcSaved='',srcDirty=false,addOpen=false;
+let srcRows=[],srcSaved='',srcDirty=false,addOpen=false,hiddenBuiltinEnabled=false;
+const HIDDEN_BUILTIN='builtin:hagezi-pro';
+const SRC_NAMES={
+  'https://raw.githubusercontent.com/badmojr/1Hosts/master/Xtra/adblock.txt':'1Hosts Xtra',
+  'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.plus.txt':'HaGeZi Pro++',
+  'https://big.oisd.nl/abp':'oisd Big',
+  'https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts':'StevenBlack hosts',
+};
+const STRONG_PRESET=[
+  'https://raw.githubusercontent.com/badmojr/1Hosts/master/Xtra/adblock.txt',
+  'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.plus.txt',
+  'https://big.oisd.nl/abp',
+  'https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt',
+  'https://adguardteam.github.io/AdguardFilters/MobileFilter/sections/adservers.txt',
+  'https://filters.adtidy.org/extension/ublock/filters/3.txt',
+  'https://adrules.top/dns.txt',
+  'https://anti-ad.net/adguard.txt',
+  'https://easylist-downloads.adblockplus.org/easylistchina.txt',
+  'https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts',
+  'https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/AWAvenue-Ads-Rule.txt',
+  'https://raw.githubusercontent.com/xinggsf/Adblock-Plus-Rule/master/mv.txt',
+  'https://raw.githubusercontent.com/cjx82630/cjxlist/master/cjx-annoyance.txt',
+  'https://raw.githubusercontent.com/damengzhu/banad/main/jiekouAD.txt',
+];
 const hostOf=u=>{try{const x=new URL(u);return x.hostname+(x.pathname!=='/'?' · '+x.pathname.split('/').filter(Boolean).pop().slice(0,40):'')}catch{return u}};
-function serializeSrc(){return srcRows.map(s=>(s.enabled?'':'# disabled: ')+s.url).join('\n')+'\n'}
+function serializeSrc(){
+  const rows=srcRows.map(s=>(s.enabled?'':'# disabled: ')+s.url);
+  rows.push('# disabled: '+HIDDEN_BUILTIN);
+  return rows.join('\n')+'\n';
+}
 async function loadSources(){
   const r=await api.sourcesList(),d=lastJson(r.stdout);
   if(r.code||!d||d.status!=='ok'){$('#srcList').innerHTML='<p class="note" style="margin:0">来源读取失败，请确认模块已完整安装后重新打开。</p>';return}
-  srcRows=d.sources.map(s=>({url:s.url,enabled:s.enabled,locked:s.locked,name:s.name||'',profiles:s.profiles||[]}));
+  hiddenBuiltinEnabled=(d.sources||[]).some(s=>String(s.url||'').startsWith('builtin:')&&s.enabled);
+  srcRows=(d.sources||[]).filter(s=>!String(s.url||'').startsWith('builtin:'))
+    .map(s=>({url:s.url,enabled:s.enabled,locked:s.locked,name:s.name||SRC_NAMES[s.url]||'',profiles:s.profiles||[]}));
   srcSaved=serializeSrc();renderSrc();
 }
 function renderSrc(){
@@ -347,7 +410,7 @@ function renderSrc(){
     const prof=s.profiles&&s.profiles.length>1?`<select data-prof="${i}" style="width:auto;padding:4px 8px;font-size:12px">
       ${s.profiles.map(p=>`<option value="${esc(p.url)}" ${p.url===s.url?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:'';
     return `<div class="row">
-      <div class="lab"><div class="nm">${esc(s.name||hostOf(s.url))}${s.locked?'<span class="badge">内置</span>':''}</div>
+      <div class="lab"><div class="nm">${esc(s.name||SRC_NAMES[s.url]||hostOf(s.url))}${s.locked?'<span class="badge">内置</span>':''}</div>
         <div class="sub">${esc(isBuiltin?s.url:hostOf(s.url))}</div></div>
       <div class="acts">${prof}
         <button class="sec sm" data-test="${i}">测试</button>
@@ -359,9 +422,16 @@ function renderSrc(){
     `<div class="row" style="border-top:1px solid var(--edge)">
       <input id="newSrcUrl" placeholder="https://…（无账号密码的 HTTP(S) 地址）">
       <div class="acts"><button class="sm" id="doAddSrc">添加</button></div></div>`);
-  srcDirty=serializeSrc()!==srcSaved;
+  srcDirty=hiddenBuiltinEnabled||serializeSrc()!==srcSaved;
   $('#bSaveSrc').classList.toggle('busy',!srcDirty);
 }
+$('#bPreset').onclick=()=>{
+  const preset=new Set(STRONG_PRESET);
+  const extras=srcRows.filter(s=>!preset.has(s.url));
+  srcRows=[...STRONG_PRESET.map(url=>({url,enabled:true,locked:false,name:SRC_NAMES[url]||'',profiles:[]})),...extras];
+  renderSrc();
+  toast(srcDirty?'已载入强力预设，点「保存来源」后到概览同步':'当前已是强力预设');
+};
 $('#bAddSrc').onclick=()=>{addOpen=!addOpen;renderSrc();if(addOpen)setTimeout(()=>{const i=$('#newSrcUrl');i&&i.focus()},50)};
 $('#srcList').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -403,7 +473,7 @@ $('#srcList').addEventListener('change',e=>{
 $('#bSaveSrc').onclick=async()=>{
   const b=$('#bSaveSrc');busy(b,true);
   try{const r=await api.sourcesSave(serializeSrc()),d=lastJson(r.stdout);
-    if(!r.code&&d&&d.status==='ok'){srcSaved=serializeSrc();renderSrc();
+    if(!r.code&&d&&d.status==='ok'){hiddenBuiltinEnabled=false;srcSaved=serializeSrc();renderSrc();
       toast('来源已保存，到「概览」点同步生效')}
     else toast(d?.message||r.stderr||'保存失败：请检查后台任务是否正在运行');
   }finally{busy(b,false)}

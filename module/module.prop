@@ -1,7 +1,7 @@
 id=AD_Killer_By_NFQUEUE
 name=Ad Regulator (by dp)
-version=v1.2.17
-versionCode=13701
+version=v1.2.18
+versionCode=13702
 releaseChannel=stable
 author=dp
-description=系统级去广告模块 Ad Regulator（by dp）：NFQUEUE 流量拦截引擎 + 全新重写的 WebUI 与安装脚本。自动修正 /data/adb 权限，开箱即用。
+description=系统级去广告模块 Ad Regulator（by dp）：NFQUEUE 流量拦截引擎 + 强力规则预设（1Hosts Xtra / HaGeZi Pro++ / oisd Big 等）+ 重写 WebUI。内置 HaGeZi 自动停用，开箱即用。
