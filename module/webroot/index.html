@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>AD Killer · by dp</title>
+<style>
+:root{--bg:#0d1120;--card:#161c30;--card2:#1c2440;--tx:#eef1fb;--mut:#8b93ad;--ac:#5b9bff;
+--ok:#3ecf8e;--bad:#ff6b81;--warn:#ffb454;--edge:rgba(255,255,255,.09);--shadow:rgba(0,0,0,.4)}
+html[data-theme=light]{--bg:#eef1f8;--card:#ffffff;--card2:#f4f6fc;--tx:#1a2138;--mut:#5c6480;
+--ac:#2f6df6;--ok:#0e9f6e;--bad:#e03352;--warn:#c77d1a;--edge:rgba(20,30,60,.12);--shadow:rgba(60,80,140,.18)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--tx);
+font:15px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;
+padding:calc(10px + env(safe-area-inset-top)) 12px calc(76px + env(safe-area-inset-bottom))}
+header.top{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 12px}
+.brand b{font-size:18px}.brand span{color:var(--mut);font-size:12px;margin-left:8px}
+button{font:inherit;color:#fff;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;
+background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 80%,#fff),var(--ac))}
+button.sec{background:var(--card2);color:var(--tx);border:1px solid var(--edge)}
+button.sm{padding:5px 10px;font-size:13px;border-radius:9px}
+button.busy{opacity:.55;pointer-events:none}
+input,textarea,select{font:inherit;color:var(--tx);background:var(--card2);border:1px solid var(--edge);
+border-radius:10px;padding:8px 10px;width:100%;outline:none}
+input:focus,textarea:focus{border-color:var(--ac)}
+textarea{min-height:110px;resize:vertical;font-family:ui-monospace,monospace;font-size:13px}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:14px;
+margin-bottom:12px;box-shadow:0 8px 22px -12px var(--shadow)}
+h2{font-size:13px;letter-spacing:.06em;color:var(--mut);margin:0 0 10px;font-weight:600}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px}
+.kv span{color:var(--mut)}.kv b{font-weight:600;text-align:right;word-break:break-all}
+.big{font-size:30px;font-weight:700;line-height:1.1}
+.pill{padding:4px 12px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid var(--edge)}
+.pill.on{color:var(--ok)}.pill.off{color:var(--bad)}.pill.mid{color:var(--warn)}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.note{color:var(--mut);font-size:12.5px;margin:8px 0 0}
+.warn{color:var(--warn);font-size:13px;margin-top:8px}
+pre.log{background:var(--bg);border:1px solid var(--edge);border-radius:10px;padding:10px;
+font-size:12px;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:10px 0 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
+.row+.row{border-top:1px solid var(--edge)}
+.row .lab{min-width:0}.row .lab .nm{font-size:14px;word-break:break-all}
+.row .lab .sub{color:var(--mut);font-size:12px;word-break:break-all}
+.badge{display:inline-block;font-size:11px;color:var(--ac);border:1px solid var(--ac);
+border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sw{position:relative;width:42px;height:24px;flex:none}
+.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.sw i{position:absolute;inset:0;background:var(--card2);border:1px solid var(--edge);border-radius:99px;transition:.15s}
+.sw i:after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+background:var(--mut);transition:.15s}
+.sw input:checked+i{background:color-mix(in srgb,var(--ac) 55%,var(--card2))}
+.sw input:checked+i:after{left:20px;background:#fff}
+.seg{display:flex;gap:6px;margin-bottom:8px}
+.seg button{flex:1;background:var(--card2);color:var(--tx);border:1px solid var(--edge);border-radius:10px}
+.seg button.on{background:color-mix(in srgb,var(--ac) 22%,var(--card2));border-color:var(--ac)}
+nav.tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));
+display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--card);
+border:1px solid var(--edge);border-radius:18px;padding:6px;box-shadow:0 10px 30px -8px var(--shadow);z-index:30}
+nav.tabs button{background:none;color:var(--mut);font-size:12px;border-radius:13px;padding:7px 0}
+nav.tabs button.on{background:color-mix(in srgb,var(--ac) 20%,var(--card));color:var(--tx)}
+.view{display:none}.view.on{display:block}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,16px);
+background:var(--card2);color:var(--tx);border:1px solid var(--edge);border-radius:12px;
+padding:9px 16px;font-size:13px;max-width:86vw;opacity:0;transition:.2s;z-index:60;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modal.show{display:flex}
+#modal .box{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:14px;max-width:560px;width:100%;max-height:82vh;display:flex;flex-direction:column}
+#modal h3{margin:0 0 8px;font-size:15px}
+#modal pre{background:var(--bg);border:1px solid var(--edge);border-radius:10px;padding:10px;margin:0 0 10px;
+font-size:12px;overflow:auto;white-space:pre-wrap;word-break:break-all;flex:1;min-height:60px}
+#modal input{margin-bottom:10px}
+footer{color:var(--mut);font-size:11.5px;text-align:center;margin:6px 0 2px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>AD Killer</b><span>by dp</span></div>
+  <button class="sec sm" id="themeBtn">主题</button>
+</header>
+
+<section id="v-home" class="view on">
+  <div class="card">
+    <div class="row" style="border:0;padding-top:0">
+      <div><div class="big" id="hRules">–</div><div class="note" style="margin:0">拦截域名（黑名单）</div></div>
+      <span class="pill off" id="hPill">读取中…</span>
+    </div>
+    <div class="kv"><span>规则命中（本次守护）</span><b id="hHits">–</b></div>
+    <div class="kv"><span>上次规则更新</span><b id="hUpd">–</b></div>
+    <div class="kv"><span>白名单域名</span><b id="hWhite">–</b></div>
+    <div id="hHint" class="warn" hidden></div>
+    <div class="btns">
+      <button id="bStart">启动守护</button>
+      <button id="bStop" class="sec">暂停守护</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>规则同步</h2>
+    <div class="btns" style="margin-top:0">
+      <button id="bSync">同步开源规则</button>
+      <button id="bDiag" class="sec">启动自检</button>
+    </div>
+    <pre class="log" id="hLog" hidden></pre>
+    <p class="note">同步期间不要在「规则」页保存来源；来源需全部校验通过才会发布新规则。</p>
+  </div>
+</section>
+
+<section id="v-rules" class="view">
+  <div class="card">
+    <h2>规则来源</h2>
+    <div id="srcList"><p class="note" style="margin:0">读取中…</p></div>
+    <div class="btns">
+      <button id="bAddSrc" class="sec">新增来源</button>
+      <button id="bSaveSrc">保存来源</button>
+    </div>
+    <p class="note">保存成功后需到「概览」点「同步开源规则」才会生效。内置 HaGeZi 项不可删除，只能开关和换配方。</p>
+  </div>
+  <div class="card">
+    <h2>自定义规则</h2>
+    <label class="note">黑名单 · 拦截（每行一条，支持域名与 AdGuard 语法）</label>
+    <textarea id="txBlack" placeholder="example.com&#10;||ads.example.org^"></textarea>
+    <label class="note" style="margin-top:8px;display:block">白名单 · 放行（自动添加 @@ 前缀）</label>
+    <textarea id="txWhite" placeholder="example.com"></textarea>
+    <div class="btns"><button id="bSaveCustom">保存并应用</button></div>
+  </div>
+</section>
+
+<section id="v-apps" class="view">
+  <div class="card">
+    <h2>应用名单</h2>
+    <div class="seg">
+      <button id="segAllow">放行名单</button>
+      <button id="segInter">拦截名单</button>
+    </div>
+    <p class="note" id="appHint" style="margin:0 0 8px"></p>
+    <input id="appSearch" placeholder="搜索应用名称或包名" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <div id="appList" style="margin-top:8px"><p class="note" style="margin:0">打开本页时加载…</p></div>
+    <div class="btns"><button id="bSaveApps">保存并应用</button></div>
+  </div>
+</section>
+
+<section id="v-set" class="view">
+  <div class="card">
+    <h2>拦截设置</h2>
+    <div class="row">
+      <div class="lab"><div class="nm">拦截模式</div><div class="sub">仅 Hosts 不加载 AdGuard 分类规则</div></div>
+      <select id="selMode" style="width:auto"><option value="1">仅 Hosts</option><option value="2">Hosts + AdGuard</option></select>
+    </div>
+    <div class="row">
+      <div class="lab"><div class="nm">作用域</div><div class="sub">共享 UID 的应用会一起生效</div></div>
+      <select id="selScope" style="width:auto"><option value="0">全局（名单放行）</option><option value="1">仅名单内应用</option></select>
+    </div>
+    <div class="row"><div class="lab"><div class="nm">阻止 QUIC</div><div class="sub">接管并拒绝 UDP 443</div></div>
+      <label class="sw"><input type="checkbox" id="tgQuic"><i></i></label></div>
+    <div class="row"><div class="lab"><div class="nm">DNS 查询日志</div><div class="sub">记录判定过的域名，仅存本机</div></div>
+      <label class="sw"><input type="checkbox" id="tgDev"><i></i></label></div>
+    <div class="row"><div class="lab"><div class="nm">开机自启</div><div class="sub">手动暂停跨重启保留</div></div>
+      <label class="sw"><input type="checkbox" id="tgAuto"><i></i></label></div>
+    <div class="btns"><button id="bDnsLog" class="sec">查看 DNS 日志</button></div>
+  </div>
+  <div class="card">
+    <h2>规则同步设置</h2>
+    <div class="row"><div class="lab"><div class="nm">并发下载数</div><div class="sub">1–20</div></div>
+      <input id="syConc" type="number" min="1" max="20" style="width:84px"></div>
+    <div class="row"><div class="lab"><div class="nm">同步间隔（分钟）</div><div class="sub">0–1440，0 表示每次重新下载</div></div>
+      <input id="syInt" type="number" min="0" max="1440" style="width:84px"></div>
+    <div class="row"><div class="lab"><div class="nm">失败重试次数</div><div class="sub">0–5</div></div>
+      <input id="syRet" type="number" min="0" max="5" style="width:84px"></div>
+    <div class="btns"><button id="bSaveSync">保存设置</button></div>
+  </div>
+  <div class="card">
+    <h2>模块信息</h2>
+    <div class="kv"><span>引擎版本</span><b id="sVer">–</b></div>
+    <div class="kv"><span>数据目录</span><b style="font-size:12px">/data/adb/AD_Killer_By_NFQUEUE/</b></div>
+  </div>
+  <footer>NFQUEUE 引擎 © fengwenhua（MIT）· WebUI 与脚本 by dp</footer>
+</section>
+
+<nav class="tabs">
+  <button data-v="v-home" class="on">概览</button>
+  <button data-v="v-rules">规则</button>
+  <button data-v="v-apps">应用</button>
+  <button data-v="v-set">设置</button>
+</nav>
+<div id="toast"></div>
+<div id="modal"><div class="box"><h3 id="mTitle"></h3><input id="mInput" hidden><pre id="mBody"></pre>
+  <div class="btns" style="margin-top:0"><button id="mOk" hidden>确定</button><button id="mClose" class="sec">关闭</button></div></div></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fmt=n=>Number(n||0).toLocaleString();
+const MOD='/data/adb/modules/AD_Killer_By_NFQUEUE';
+const WRAP=MOD+'/adk.sh';
+const DNSLOG='/data/adb/AD_Killer_By_NFQUEUE/log/dns_query.log';
+const q=s=>"'"+String(s).replace(/'/g,"'\\''")+"'";
+const b64e=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i++)o+=String.fromCharCode(b[i]);return btoa(o)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
+
+let cbSeq=0;
+function mgr(){return window.ksu&&window.ksu.exec?window.ksu:window.apatch&&window.apatch.exec?window.apatch:null}
+function exec(cmd,ms=120000){return new Promise(res=>{
+  const m=mgr();
+  if(!m)return res({code:-1,stdout:'',stderr:'未检测到 KernelSU / APatch 环境，请在管理器的 WebUI 中打开本页面'});
+  const cb='dpCb'+(++cbSeq);
+  const t=setTimeout(()=>{delete window[cb];res({code:-1,stdout:'',stderr:'管理器接口超时，请刷新重试'})},ms);
+  window[cb]=(c,o,e)=>{clearTimeout(t);delete window[cb];
+    res({code:Number.isInteger(Number(c))?Number(c):-1,stdout:String(o||''),stderr:String(e||'')})};
+  try{m.exec(cmd,'{}',cb)}catch(err){clearTimeout(t);delete window[cb];res({code:-1,stdout:'',stderr:String(err)})}
+})}
+const run=(args,ms)=>exec(WRAP+' '+args,ms);
+function lastJson(out){const ls=String(out||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  for(let i=ls.length-1;i>=0;i--){try{return JSON.parse(ls[i])}catch{}}return null}
+
+const api={
+  status:()=>run('--status',30000), statusFast:()=>run('--status-fast',20000),
+  start:()=>run('--start',30000), stop:()=>run('--stop',30000),
+  updateStart:()=>run('--update-start',20000),
+  updateStatus:id=>run('--update-status '+q(id),20000),
+  updateLog:id=>run('--update-log '+q(id)+' tail',20000),
+  sourcesList:()=>run('--sources-list',20000),
+  sourcesSave:text=>exec("printf '%s' '"+b64e(text)+"' | base64 -d | "+WRAP+' --sources-save',30000),
+  configRead:t=>run('--config-read '+t,20000),
+  configSave:(t,rev,text)=>exec("printf '%s' '"+b64e(text)+"' | base64 -d | "+WRAP+' --config-save '+t+' '+q(rev),30000),
+  reloadCustom:rev=>run('--reload custom '+q(rev),20000),
+  appsApply:(t,rev)=>run('--apps-apply '+t+' '+q(rev),30000),
+  setMode:v=>run('--mode '+v,20000), setScope:v=>run('--scope '+v,30000),
+  setDev:v=>run('--dev '+v,20000), setQuic:v=>run('--quic '+v,20000),
+  setAuto:v=>run('--autostart '+v,20000),
+  syncSettings:()=>run('--sync-settings',15000),
+  syncOptions:(c,i,r)=>run('--sync-options '+c+' '+i+' '+r,20000),
+  diagnose:()=>run('--diagnose',30000),
+  sourceTest:url=>run('--source-test '+q(url),20000),
+  sourcePreview:url=>run('--source-preview '+q(url)+' 800',45000),
+  version:()=>run('--version-status',15000),
+  dnsLog:()=>exec('tail -n 200 '+DNSLOG+' 2>/dev/null',15000),
+};
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');
+  clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600)}
+function busy(b,on){b.classList.toggle('busy',on)}
+let modalOk=null;
+function modal(title,text,opts={}){
+  $('#mTitle').textContent=title;
+  const useInput=opts.input!==undefined&&opts.input!==null;
+  const inp=$('#mInput');inp.hidden=!useInput;inp.value=useInput?opts.input:'';
+  const body=$('#mBody');body.hidden=useInput;body.textContent=String(text||'');
+  $('#mOk').hidden=!opts.ok;modalOk=opts.ok||null;
+  $('#modal').classList.add('show');
+  if(useInput)setTimeout(()=>inp.focus(),50)}
+$('#mClose').onclick=()=>$('#modal').classList.remove('show');
+$('#mOk').onclick=()=>{const v=$('#mInput').value;$('#modal').classList.remove('show');modalOk&&modalOk(v)};
+
+/* ---------- 概览 ---------- */
+const S={eng:null,cur:'v-home'};
+function pill(st,txt,cls){$('#hPill').textContent=txt;$('#hPill').className='pill '+cls}
+async function refreshHome(){
+  const r=await api.status(),d=lastJson(r.stdout);
+  if(!d){pill('','状态未知','off');return}
+  S.eng=d;
+  $('#hRules').textContent=fmt(d.rules_black);
+  $('#hWhite').textContent=fmt(d.rules_white);
+  const m=d.metrics||{};
+  $('#hHits').textContent=fmt((m.block_suffix_hits||0)+(m.block_exact_hits||0));
+  $('#hUpd').textContent=d.rules_updated_at>0?new Date(d.rules_updated_at*1000).toLocaleString('zh-CN'):'从未';
+  if(d.running&&d.iptables_active)pill(d,'拦截中','on');
+  else if(d.running)pill(d,'启动中','mid');
+  else if(d.runtime==='error')pill(d,'启动失败','off');
+  else if(d.enabled)pill(d,'已暂停','mid');
+  else pill(d,'未启用','off');
+  const hints=[];
+  if(d.running&&d.daemon_image_current===false)hints.push('升级待生效：运行中的守护还是旧映像，点「启动守护」可切换。');
+  if(d.apply&&d.apply.status==='failed')hints.push('上次配置应用失败：'+(d.apply.error||'请在概览重新启动守护。'));
+  if(d.last_error)hints.push('上次错误：'+d.last_error);
+  const h=$('#hHint');h.hidden=!hints.length;h.textContent=hints.join('\n');
+  applyEngToSettings();
+}
+async function engineAction(act){
+  const b=act==='start'?$('#bStart'):$('#bStop');if(b.classList.contains('busy'))return;busy(b,true);
+  try{
+    const r=await (act==='start'?api.start():api.stop());const d=lastJson(r.stdout);
+    if(r.code&&!d){toast(r.stderr||'操作失败');return}
+    let done=false;
+    for(let i=0;i<40;i++){await sleep(1000);
+      const s=lastJson((await api.statusFast()).stdout);if(!s)continue;
+      if(act==='start'){
+        if(s.running&&s.iptables_active){done=true;toast('拦截已启动');break}
+        if(s.runtime==='error'){toast('启动失败：'+(s.last_error||'查看自检与日志'));done=true;break}
+      }else if(!s.running){done=true;toast(d?.message||'已暂停，路由已清理');break}}
+    if(!done)toast(act==='start'?'仍在启动，稍后刷新查看':'仍在停止，稍后刷新查看');
+  }finally{busy(b,false)}
+  refreshHome();
+}
+async function doSync(){
+  const b=$('#bSync');if(b.classList.contains('busy'))return;busy(b,true);
+  const log=$('#hLog');log.hidden=false;log.textContent='开始同步…';
+  try{
+    const r=await api.updateStart(),d=lastJson(r.stdout);
+    if(r.code||!d||d.status!=='started'||!d.job_id){toast(d?.message||r.stderr||'无法创建同步任务');return}
+    const id=d.job_id;
+    let fin=false;
+    for(let i=0;i<400&&!fin;i++){await sleep(1500);
+      const lr=await api.updateLog(id),ld=lastJson(lr.stdout);
+      if(ld&&ld.status==='ok'&&ld.data_base64){const txt=b64d(ld.data_base64);
+        if(txt&&txt!==log.textContent){log.textContent=txt;log.scrollTop=1e6}}
+      const u=lastJson((await api.updateStatus(id)).stdout);
+      if(u&&['success','failed','interrupted'].includes(u.status)){
+        toast(u.status==='success'?'同步完成':'同步失败，请展开日志查看');
+        fin=true}}
+    if(!fin)toast('同步仍在后台运行，稍后回到概览查看');
+  }finally{busy(b,false)}
+  refreshHome();
+}
+async function doDiag(){
+  const b=$('#bDiag');busy(b,true);
+  try{const r=await api.diagnose(),d=lastJson(r.stdout);
+    if(r.code||!d||d.status!=='ok'){modal('启动自检',r.stderr||'自检失败，请确认已升级完整模块包');return}
+    const lines=[];
+    if(!d.authorized)lines.push('⚠ 管理器未授予 root，结果不可用，请重新打开 WebUI 并授权');
+    const bad=(d.checks||[]).filter(c=>c.status==='conflict');
+    if(bad.length)lines.push('✗ 连接标记冲突：'+bad.map(c=>c.family+' '+c.chain).join('、')+'\n本模块已拒绝接管，请关闭相关的网络加速/限速功能后重试');
+    else lines.push((d.checks||[]).some(c=>c.status==='unknown')?'⚠ 部分检查状态未知，请重试':'✓ 未发现连接标记冲突');
+    if(d.last_error)lines.push('上次启动错误：'+d.last_error);
+    lines.push('','原始结果：',JSON.stringify(d,null,2));
+    modal('启动自检',lines.join('\n'));
+  }finally{busy(b,false)}
+}
+
+/* ---------- 规则：来源 ---------- */
+let srcRows=[],srcSaved='',srcDirty=false,addOpen=false;
+const hostOf=u=>{try{const x=new URL(u);return x.hostname+(x.pathname!=='/'?' · '+x.pathname.split('/').filter(Boolean).pop().slice(0,40):'')}catch{return u}};
+function serializeSrc(){return srcRows.map(s=>(s.enabled?'':'# disabled: ')+s.url).join('\n')+'\n'}
+async function loadSources(){
+  const r=await api.sourcesList(),d=lastJson(r.stdout);
+  if(r.code||!d||d.status!=='ok'){$('#srcList').innerHTML='<p class="note" style="margin:0">来源读取失败，请确认模块已完整安装后重新打开。</p>';return}
+  srcRows=d.sources.map(s=>({url:s.url,enabled:s.enabled,locked:s.locked,name:s.name||'',profiles:s.profiles||[]}));
+  srcSaved=serializeSrc();renderSrc();
+}
+function renderSrc(){
+  const box=$('#srcList');
+  box.innerHTML=srcRows.map((s,i)=>{
+    const isBuiltin=s.url.startsWith('builtin:');
+    const prof=s.profiles&&s.profiles.length>1?`<select data-prof="${i}" style="width:auto;padding:4px 8px;font-size:12px">
+      ${s.profiles.map(p=>`<option value="${esc(p.url)}" ${p.url===s.url?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:'';
+    return `<div class="row">
+      <div class="lab"><div class="nm">${esc(s.name||hostOf(s.url))}${s.locked?'<span class="badge">内置</span>':''}</div>
+        <div class="sub">${esc(isBuiltin?s.url:hostOf(s.url))}</div></div>
+      <div class="acts">${prof}
+        <button class="sec sm" data-test="${i}">测试</button>
+        <button class="sec sm" data-prev="${i}">预览</button>
+        ${s.locked?'':`<button class="sec sm" data-del="${i}">删除</button>`}
+        <label class="sw"><input type="checkbox" data-en="${i}" ${s.enabled?'checked':''}><i></i></label></div>
+    </div>`}).join('')||'<p class="note" style="margin:0">暂无来源，点「新增来源」添加。</p>';
+  if(addOpen)box.insertAdjacentHTML('beforeend',
+    `<div class="row" style="border-top:1px solid var(--edge)">
+      <input id="newSrcUrl" placeholder="https://…（无账号密码的 HTTP(S) 地址）">
+      <div class="acts"><button class="sm" id="doAddSrc">添加</button></div></div>`);
+  srcDirty=serializeSrc()!==srcSaved;
+  $('#bSaveSrc').classList.toggle('busy',!srcDirty);
+}
+$('#bAddSrc').onclick=()=>{addOpen=!addOpen;renderSrc();if(addOpen)setTimeout(()=>{const i=$('#newSrcUrl');i&&i.focus()},50)};
+$('#srcList').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='doAddSrc'){const u=$('#newSrcUrl').value.trim();
+    if(!u)return toast('请输入地址');
+    if(!/^https?:\/\//.test(u))return toast('仅支持无账号密码的 HTTP(S) 地址');
+    if(srcRows.some(s=>s.url===u))return toast('该地址已存在');
+    srcRows.push({url:u,enabled:true,locked:false,name:'',profiles:[]});addOpen=false;renderSrc();
+    toast('已加入草稿，记得点「保存来源」');return}
+  const i=+b.dataset.test;
+  if(!Number.isNaN(i)&&b.dataset.test!==undefined){
+    busy(b,true);try{
+      const r=await api.sourceTest(srcRows[i].url),d=lastJson(r.stdout);
+      if(r.code||!d||d.status!=='started')return toast(d?.message||r.stderr||'无法创建测试任务');
+      for(let k=0;k<200;k++){await sleep(1500);
+        const u=lastJson((await api.updateStatus(d.job_id)).stdout);
+        if(u&&['success','failed','interrupted'].includes(u.status)){
+          if(u.status==='success')toast('来源测试通过');
+          else{const lg=lastJson((await api.updateLog(d.job_id)).stdout);
+            modal('来源测试失败',(lg&&lg.data_base64?b64d(lg.data_base64):'')||'下载或解析未通过，可换地址或稍后重试')}
+          break}}
+    }finally{busy(b,false)}return}
+  const p=+b.dataset.prev;
+  if(!Number.isNaN(p)&&b.dataset.prev!==undefined){
+    busy(b,true);try{
+      const r=await api.sourcePreview(srcRows[p].url),d=lastJson(r.stdout);
+      const pv=d&&d.previews&&d.previews[0];
+      if(r.code||!pv)modal('来源预览',r.stderr||d?.message||'无法读取预览，请稍后重试');
+      else modal('来源预览（前 800 字符）',(pv.error?'错误：'+pv.error+'\n\n':'')+(pv.text||'')+(pv.truncated?'\n…（已截断）':''));
+    }finally{busy(b,false)}return}
+  if(b.dataset.del!==undefined){srcRows.splice(+b.dataset.del,1);renderSrc();toast('已从草稿移除，记得保存');return}
+});
+$('#srcList').addEventListener('change',e=>{
+  const en=e.target.dataset.en;
+  if(en!==undefined){srcRows[+en].enabled=e.target.checked;renderSrc();return}
+  const pf=e.target.dataset.prof;
+  if(pf!==undefined){srcRows[+pf].url=e.target.value;renderSrc();toast('配方已改，保存后同步生效')}
+});
+$('#bSaveSrc').onclick=async()=>{
+  const b=$('#bSaveSrc');busy(b,true);
+  try{const r=await api.sourcesSave(serializeSrc()),d=lastJson(r.stdout);
+    if(!r.code&&d&&d.status==='ok'){srcSaved=serializeSrc();renderSrc();
+      toast('来源已保存，到「概览」点同步生效')}
+    else toast(d?.message||r.stderr||'保存失败：请检查后台任务是否正在运行');
+  }finally{busy(b,false)}
+};
+
+/* ---------- 规则：自定义 ---------- */
+const revs={};
+const splitLines=v=>String(v||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+async function loadCustom(){
+  const r=await api.configRead('custom'),d=lastJson(r.stdout);
+  if(!d||!(d.status==='ok'||d.status==='missing')){$('#txBlack').value='';$('#txWhite').value='';return}
+  revs.custom=d.revision||'missing';
+  const all=splitLines(d.content);
+  $('#txBlack').value=all.filter(l=>!l.startsWith('@@')).join('\n');
+  $('#txWhite').value=all.filter(l=>l.startsWith('@@')).map(l=>l.replace(/^@@/,'')).join('\n');
+}
+$('#bSaveCustom').onclick=async()=>{
+  const b=$('#bSaveCustom');busy(b,true);
+  try{
+    const black=splitLines($('#txBlack').value);
+    const white=splitLines($('#txWhite').value).map(x=>x.startsWith('@@')?x:'@@'+x);
+    const all=[...black,...white];
+    const text=all.length?all.join('\n')+'\n':'';
+    const r=await api.configSave('custom',revs.custom||'missing',text),d=lastJson(r.stdout);
+    if(r.code||!d||d.status!=='ok')return toast(d?.message||r.stderr||'保存失败');
+    revs.custom=d.revision;
+    const rr=await api.reloadCustom(d.revision),rd=lastJson(rr.stdout);
+    toast(rd?.status==='queued'?'已保存，正在热重载':(rd?.status==='deferred'?'已保存，启动守护后生效':'已保存'));
+  }finally{busy(b,false)}
+};
+
+/* ---------- 应用 ---------- */
+const appS={loaded:false,apps:[],tab:'allow',sets:{allow:new Set(),intercept:new Set()},shown:60};
+function appHint(){
+  const sc=S.eng?S.eng.scope:0;
+  $('#appHint').textContent=sc===1
+    ?'当前为名单模式：仅「拦截名单」内应用的流量由引擎处理。'
+    :'当前为全局模式：所有应用默认拦截，「放行名单」内应用不经过拦截。';
+  $('#segAllow').classList.toggle('on',appS.tab==='allow');
+  $('#segInter').classList.toggle('on',appS.tab==='intercept');
+}
+async function loadAppFiles(){
+  for(const t of ['allow','intercept']){
+    const r=await api.configRead(t),d=lastJson(r.stdout);
+    if(d&&(d.status==='ok'||d.status==='missing')){revs[t]=d.revision||'missing';
+      appS.sets[t]=new Set(splitLines(d.content))}
+  }
+}
+async function loadApps(){
+  if(appS.loaded)return;
+  $('#appList').innerHTML='<p class="note" style="margin:0">加载中…</p>';
+  let pk=[];
+  try{const m=mgr();if(m&&m.listPackages)pk=JSON.parse(m.listPackages('user'))||[]}catch{}
+  if(!pk.length){const r=await exec('pm list packages -3');
+    pk=r.stdout.split('\n').map(x=>x.replace('package:','').trim()).filter(Boolean)}
+  const info={};
+  for(let i=0;i<pk.length;i+=30){
+    try{const m=mgr();if(m&&m.getPackagesInfo)JSON.parse(m.getPackagesInfo(JSON.stringify(pk.slice(i,i+30)))).forEach(x=>info[x.packageName]=x)}catch{}
+    await sleep(0)}
+  appS.apps=pk.map(p=>({p,n:(info[p]&&info[p].appLabel)||p})).sort((a,b)=>a.n.localeCompare(b.n,'zh'));
+  appS.loaded=true;renderApps();
+}
+function renderApps(){
+  const kw=$('#appSearch').value.trim().toLowerCase();
+  const set=appS.sets[appS.tab];
+  const all=appS.apps.filter(a=>!kw||a.n.toLowerCase().includes(kw)||a.p.includes(kw));
+  const list=all.slice(0,appS.shown);
+  $('#appList').innerHTML=list.map(a=>`<div class="row" style="padding:6px 0">
+    <div class="lab"><div class="nm" style="font-size:14px">${esc(a.n)}</div><div class="sub">${esc(a.p)}</div></div>
+    <label class="sw"><input type="checkbox" data-pkg="${esc(a.p)}" ${set.has(a.p)?'checked':''}><i></i></label></div>`).join('')
+    +(all.length>appS.shown?`<div class="btns"><button class="sec sm" id="moreApps">显示更多（还有 ${all.length-appS.shown} 个）</button></div>`:'')
+    ||'<p class="note" style="margin:0">没有匹配的应用</p>';
+  const more=$('#moreApps');if(more)more.onclick=()=>{appS.shown+=60;renderApps()};
+}
+$('#segAllow').onclick=()=>{appS.tab='allow';appS.shown=60;appHint();renderApps()};
+$('#segInter').onclick=()=>{appS.tab='intercept';appS.shown=60;appHint();renderApps()};
+$('#appSearch').addEventListener('input',()=>{appS.shown=60;renderApps()});
+$('#appList').addEventListener('change',e=>{
+  const p=e.target.dataset.pkg;if(!p)return;
+  const set=appS.sets[appS.tab];
+  e.target.checked?set.add(p):set.delete(p);
+});
+$('#bSaveApps').onclick=async()=>{
+  const b=$('#bSaveApps');busy(b,true);
+  try{
+    const t=appS.tab,set=appS.sets[t];
+    const content=set.size?[...set].sort().join('\n')+'\n':'';
+    const r=await api.configSave(t,revs[t]||'missing',content),d=lastJson(r.stdout);
+    if(r.code||!d||d.status!=='ok')return toast(d?.message||r.stderr||'保存失败');
+    revs[t]=d.revision;
+    const rr=await api.appsApply(t,d.revision),rd=lastJson(rr.stdout);
+    toast(rd?.status==='queued'?'名单已保存，正在应用':(rd?.status==='deferred'?'名单已保存，启动守护后生效':'名单已保存'));
+  }finally{busy(b,false)}
+};
+
+/* ---------- 设置 ---------- */
+async function loadSettings(){
+  const r=await api.syncSettings(),d=lastJson(r.stdout);
+  if(!r.code&&d&&d.status==='ok'){
+    $('#syConc').value=d.concurrency;$('#syInt').value=d.interval_minutes;$('#syRet').value=d.retries}
+  const v=lastJson((await api.version()).stdout);
+  if(v&&v.version)$('#sVer').textContent='v'+v.version+(v.releaseChannel==='preview'?'（预览版）':'');
+}
+function applyEngToSettings(){
+  const d=S.eng;if(!d)return;
+  $('#selMode').value=String(d.mode||2);
+  $('#selScope').value=String(d.scope||0);
+  $('#tgQuic').checked=!!d.block_quic;
+  $('#tgDev').checked=!!d.dev_mode;
+  $('#tgAuto').checked=!!d.autostart;
+  appHint();
+}
+$('#selMode').onchange=async e=>{const r=await api.setMode(e.target.value);
+  if(r.code){e.target.value=String(S.eng&&S.eng.mode||2);toast('设置失败')}else toast('设置已保存');
+  refreshHome()};
+$('#selScope').onchange=async e=>{const r=await api.setScope(e.target.value);
+  if(r.code){e.target.value=String(S.eng?.scope||0);toast('设置失败')}else toast('已保存，名单将重新应用');refreshHome()};
+$('#tgQuic').onchange=async e=>{const r=await api.setQuic(e.target.checked?'on':'off');
+  if(r.code){e.target.checked=!e.target.checked;toast('设置失败')}else toast('已保存');refreshHome()};
+$('#tgDev').onchange=async e=>{const r=await api.setDev(e.target.checked?'on':'off');
+  if(r.code){e.target.checked=!e.target.checked;toast('设置失败')}else toast(e.target.checked?'DNS 日志已开启，注意本机留存记录':'DNS 日志已关闭');refreshHome()};
+$('#tgAuto').onchange=async e=>{const r=await api.setAuto(e.target.checked?'on':'off');
+  if(r.code){e.target.checked=!e.target.checked;toast('设置失败')}else toast(e.target.checked?'已开启开机自启':'已关闭开机自启，当前运行状态不变');refreshHome()};
+$('#bSaveSync').onclick=async()=>{
+  const b=$('#bSaveSync');busy(b,true);
+  try{const c=+$('#syConc').value,i=+$('#syInt').value,r=+$('#syRet').value;
+    if(!(c>=1&&c<=20&&i>=0&&i<=1440&&r>=0&&r<=5))return toast('数值超出范围：并发 1–20，间隔 0–1440，重试 0–5');
+    const res=await api.syncOptions(c,i,r),d=lastJson(res.stdout);
+    if(res.code||!d||d.status!=='ok')toast(d?.message||res.stderr||'保存失败');
+    else toast('同步设置已保存');
+  }finally{busy(b,false)}
+};
+$('#bDnsLog').onclick=async()=>{
+  const r=await api.dnsLog();
+  modal('DNS 查询日志（最近 200 行）',r.stdout.trim()||'暂无记录（日志开关默认关闭）');
+};
+
+/* ---------- 导航与主题 ---------- */
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
+  S.cur=b.dataset.v;
+  if(S.cur==='v-home')refreshHome();
+  if(S.cur==='v-apps'){appHint();loadApps()}
+});
+(function theme(){
+  let t=null;try{t=localStorage.getItem('dp-adblock-theme')}catch{}
+  if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+  document.documentElement.dataset.theme=t;
+  $('#themeBtn').onclick=()=>{t=document.documentElement.dataset.theme==='dark'?'light':'dark';
+    document.documentElement.dataset.theme=t;
+    try{localStorage.setItem('dp-adblock-theme',t)}catch{}};
+})();
+
+/* ---------- 启动 ---------- */
+(async()=>{
+  if(!mgr()){
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+    const sec=document.createElement('section');sec.className='view on';
+    sec.innerHTML='<div class="card"><h2>无法运行</h2><p>未检测到 KernelSU / APatch 环境。<br>请在支持 WebUI 的管理器（KernelSU / APatch 模块页 → 打开 WebUI）里打开本页面。</p></div>';
+    document.querySelector('header').after(sec);return}
+  $('#bStart').onclick=()=>engineAction('start');
+  $('#bStop').onclick=()=>engineAction('stop');
+  $('#bSync').onclick=doSync;
+  $('#bDiag').onclick=doDiag;
+  await refreshHome();
+  applyEngToSettings();
+  await Promise.all([loadSources(),loadCustom(),loadSettings(),loadAppFiles()]);
+  setInterval(()=>{if(S.cur==='v-home'&&!document.hidden)refreshHome()},15000);
+})();
+</script>
+</body>
+</html>
