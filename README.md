@@ -13,8 +13,8 @@ KernelSU / Magisk / APatch 通用的系统级去广告模块。基于 Linux 内�
   AdGuard DNS / Mobile Ads / Tracking、AdRules、anti-AD、EasyList China、
   StevenBlack、AWAvenue、乘风、CJX、banad），实测去重后约 128 万条规则；
   可增删、单源测试、内容预览，规则页还提供「强力预设」一键载入
-- **内置 HaGeZi 处理**：WebUI 隐藏内置 HaGeZi 条目，保存来源时自动写入
-  `# disabled: builtin:hagezi-pro`，不再下载 Pro/Fake 差集
+- **内置 HaGeZi 处理**：内置条目保留在来源列表，可开关和切换 Pro / Pro − Fake
+  配方；默认停用，启用后按所选配方下载
 - **自定义黑白规则**：支持域名与 AdGuard 网络过滤语法，保存即热重载
 - **开机自启 / 手动暂停**：策略跨重启保留；默认装完即用
 - **安装不限权限**：安装与每次调用前自动修正 `/data/adb` 权限，
@@ -52,9 +52,8 @@ KernelSU / Magisk / APatch 通用的系统级去广告模块。基于 Linux 内�
 - **同步期间不要保存来源**：规则同步或单源测试运行时，保存会被拒绝，
   等概览显示同步完成后再保存
 - **来源需全部校验通过才发布**：任一启用的来源下载失败都会保留整份旧规则
-- **内置 HaGeZi 项**：引擎仍会保留该条目（只能禁用），
-  但 WebUI 已隐藏，保存来源时自动停用；「强力预设」默认写入停用的
-  `builtin:hagezi-pro`，不再下载 Pro/Fake 差集
+- **内置 HaGeZi 项**：引擎固定保留该条目，WebUI 会显示它，可开关和切换
+  Pro / Pro − Fake 配方；默认停用。「强力预设」会保留你当前的内置项状态
 - **强力预设**：规则页「强力预设」会替换为 14 个默认来源，保留你手动添加的
   其他来源；保存后到概览同步即可生效
 - **命中统计**：只展示已核实的当前守护数据；缺失/未核实/过期显示 `—` 或
@@ -62,13 +61,13 @@ KernelSU / Magisk / APatch 通用的系统级去广告模块。基于 Linux 内�
   方便判断是规则未命中还是流量没进入引擎
 - **DNS 查询日志**默认关闭；需要排查时在设置里打开，会记录判定过的域名（仅本机）
 
-## v1.2.18 更新
+## v1.2.19 更新
 
 - 默认规则源升级为 14 源强力组合：1Hosts Xtra、HaGeZi Pro++、oisd Big、
   AdGuard DNS/Mobile/Tracking、AdRules、anti-AD、EasyList China、StevenBlack、
   AWAvenue、乘风、CJX、banad；实测去重后约 128 万条规则（2026-12-28）。
-- 内置 HaGeZi Pro − Fake 从 WebUI 隐藏，保存来源时自动停用；全新安装默认
-  写入停用的 `builtin:hagezi-pro`。
+- 内置 HaGeZi 条目保留在来源列表，可开关和切换 Pro / Pro − Fake 配方；
+  默认停用，v1.2.18 的隐藏方案已改回为显示。
 - 升级安装时，如果来源仍是旧版默认 12 源且全部启用、没有额外来源，会自动
   迁移到强力预设；自定义过来源则保持不变。
 - 修复命中统计显示：校验 `metrics.status`、`owner_verified`、`owner_pid`，

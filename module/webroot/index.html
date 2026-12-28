@@ -118,7 +118,7 @@ footer{color:var(--mut);font-size:11.5px;text-align:center;margin:6px 0 2px}
       <button id="bAddSrc" class="sec">新增来源</button>
       <button id="bSaveSrc">保存来源</button>
     </div>
-    <p class="note">保存成功后需到「概览」点「同步开源规则」才会生效。内置 HaGeZi 已隐藏并在保存时自动停用。</p>
+    <p class="note">保存成功后需到「概览」点「同步开源规则」才会生效。内置 HaGeZi 由引擎保留，可开关和切换配方。</p>
   </div>
   <div class="card">
     <h2>自定义规则</h2>
@@ -365,8 +365,7 @@ async function doDiag(){
 }
 
 /* ---------- 规则：来源 ---------- */
-let srcRows=[],srcSaved='',srcDirty=false,addOpen=false,hiddenBuiltinEnabled=false;
-const HIDDEN_BUILTIN='builtin:hagezi-pro';
+let srcRows=[],srcSaved='',srcDirty=false,addOpen=false;
 const SRC_NAMES={
   'https://raw.githubusercontent.com/badmojr/1Hosts/master/Xtra/adblock.txt':'1Hosts Xtra',
   'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.plus.txt':'HaGeZi Pro++',
@@ -391,16 +390,12 @@ const STRONG_PRESET=[
 ];
 const hostOf=u=>{try{const x=new URL(u);return x.hostname+(x.pathname!=='/'?' · '+x.pathname.split('/').filter(Boolean).pop().slice(0,40):'')}catch{return u}};
 function serializeSrc(){
-  const rows=srcRows.map(s=>(s.enabled?'':'# disabled: ')+s.url);
-  rows.push('# disabled: '+HIDDEN_BUILTIN);
-  return rows.join('\n')+'\n';
+  return srcRows.map(s=>(s.enabled?'':'# disabled: ')+s.url).join('\n')+'\n';
 }
 async function loadSources(){
   const r=await api.sourcesList(),d=lastJson(r.stdout);
   if(r.code||!d||d.status!=='ok'){$('#srcList').innerHTML='<p class="note" style="margin:0">来源读取失败，请确认模块已完整安装后重新打开。</p>';return}
-  hiddenBuiltinEnabled=(d.sources||[]).some(s=>String(s.url||'').startsWith('builtin:')&&s.enabled);
-  srcRows=(d.sources||[]).filter(s=>!String(s.url||'').startsWith('builtin:'))
-    .map(s=>({url:s.url,enabled:s.enabled,locked:s.locked,name:s.name||SRC_NAMES[s.url]||'',profiles:s.profiles||[]}));
+  srcRows=(d.sources||[]).map(s=>({url:s.url,enabled:s.enabled,locked:s.locked,name:s.name||SRC_NAMES[s.url]||'',profiles:s.profiles||[]}));
   srcSaved=serializeSrc();renderSrc();
 }
 function renderSrc(){
@@ -422,7 +417,7 @@ function renderSrc(){
     `<div class="row" style="border-top:1px solid var(--edge)">
       <input id="newSrcUrl" placeholder="https://…（无账号密码的 HTTP(S) 地址）">
       <div class="acts"><button class="sm" id="doAddSrc">添加</button></div></div>`);
-  srcDirty=hiddenBuiltinEnabled||serializeSrc()!==srcSaved;
+  srcDirty=serializeSrc()!==srcSaved;
   $('#bSaveSrc').classList.toggle('busy',!srcDirty);
 }
 $('#bPreset').onclick=()=>{
@@ -473,7 +468,7 @@ $('#srcList').addEventListener('change',e=>{
 $('#bSaveSrc').onclick=async()=>{
   const b=$('#bSaveSrc');busy(b,true);
   try{const r=await api.sourcesSave(serializeSrc()),d=lastJson(r.stdout);
-    if(!r.code&&d&&d.status==='ok'){hiddenBuiltinEnabled=false;srcSaved=serializeSrc();renderSrc();
+    if(!r.code&&d&&d.status==='ok'){srcSaved=serializeSrc();renderSrc();
       toast('来源已保存，到「概览」点同步生效')}
     else toast(d?.message||r.stderr||'保存失败：请检查后台任务是否正在运行');
   }finally{busy(b,false)}
