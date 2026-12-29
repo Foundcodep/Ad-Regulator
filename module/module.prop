@@ -1,7 +1,7 @@
-id=AD_Killer_By_NFQUEUE
-name=Ad Regulator (by dp)
-version=v1.2.19
-versionCode=13703
+id=ADK_MVP
+name=Ad Regulator MVP
+version=v1.3.6
+versionCode=13806
 releaseChannel=stable
 author=dp
-description=系统级去广告模块 Ad Regulator（by dp）：NFQUEUE 流量拦截引擎 + 强力规则预设（1Hosts Xtra / HaGeZi Pro++ / oisd Big 等）+ 重写 WebUI。内置 HaGeZi 默认停用，开箱即用。
+description=ADK_MVP 单一 Hosts 模式版：双 NFQUEUE 队列、connmark、规则 generation/来源同步、应用名单、原版 WebUI；已删除 AdGuard 分类与模式切换，规则库为单一 Hosts 模式；体积优化构建。
