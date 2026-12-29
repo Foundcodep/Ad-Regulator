@@ -147,6 +147,10 @@ export function useModuleUpdate(api, info, feedback, storage = getStorage(), pol
   async function start(install, fromFlow = false) {
     if (observerPaused.value) return resume();
     if (jobBusy.value || (busy.value && !fromFlow) || checking.value || !supported.value || (install ? !canInstall.value : !available.value)) return false;
+    // 同版本稳定版/当前没有可升级版本时后端会明确拒绝，不进入“结果待核实”状态。
+    if (!install && release.value && !available.value) {
+      status(`当前已是最新版本 v${info.version.value}，无需下载更新。`); return false;
+    }
     if (!install && checkCached.value) {
       await check();
       if (!life.active || !available.value || kind.value==='error') return;
@@ -169,7 +173,16 @@ export function useModuleUpdate(api, info, feedback, storage = getStorage(), pol
       const result = await api.command(`--module-update-${install ? 'install' : 'download'} ${version}${channel==='preview' ? ' preview' : ''}`);
       if (!life.active) return;
       const value = lastJson(result.stdout);
-      if (result.code || value?.status !== 'started' || !validJobId(value.job_id)) throw new Error(result.stderr || '无法创建模块更新任务，请检查当前版本或 root 权限。');
+      if (result.code || value?.status !== 'started' || !validJobId(value.job_id)) {
+        const detail = (result.stderr || '').trim();
+        // 后端明确拒绝（常见于同版本稳定版、无新版本或非 root）不是任务结果未知，
+        // 清理任务记忆并给出明确提示，避免锁死在“更新状态待核实”。
+        if (/模块更新需要 root 权限及更新版本/.test(detail)) {
+          remember(null); observerPaused.value = false;
+          status('当前已是最新版本，或该版本不能直接更新；请等待新版本发布。', 'warning'); return false;
+        }
+        throw new Error(detail || '无法创建模块更新任务，请检查当前版本或 root 权限。');
+      }
       const task = { id: value.job_id, version, install, channel };
       remember(task); return await observe(task);
     } catch (error) { if (life.active) { observerPaused.value = true; status(error.message + ' 请先继续查询结果，勿重复派发。','warning'); } }

@@ -135,6 +135,18 @@ test('manual check, verified download, explicit install, status and background r
   } finally { scope.stop(); }
 });
 
+test('same-version stable rejection is not treated as uncertain task', async () => {
+  const scope=effectScope(), module={...info(),version:ref('1.2'),releaseChannel:ref('stable')}, commands=[];
+  let result=ok(fixture());
+  const model=scope.run(()=>useModuleUpdate({command:async cmd=>{commands.push(cmd);return result;}},module,{log(){}},null,1));
+  try {
+    await model.check(); assert.equal(model.available.value,false);
+    result={code:1,stdout:'',stderr:'模块更新需要 root 权限及更新版本，或同版本的预览版升级正式版\n'};
+    await model.download(); assert.equal(model.observerPaused.value,false);
+    assert.match(model.message.value,/没有可升级版本/);
+  } finally { scope.stop(); }
+});
+
 test('unverified/mismatched builds cannot download, failed check clears stale release, downgrade blocked', async () => {
   const scope=effectScope(), module=info(), commands=[];
   let result=ok(fixture());
