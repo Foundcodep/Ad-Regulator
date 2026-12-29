@@ -16,12 +16,12 @@ from validate_manager_update import UPDATE_URL, validate_manager_update
 def main():
     with tempfile.TemporaryDirectory(prefix='adk-manager-contract-') as directory:
         base = Path(directory)
-        package = base / 'AD_Killer_By_NFQUEUE-v1.2.3.zip'
+        package = base / 'ADK_MVP-v1.2.3.zip'
         notes = base / 'release.md'
         notes.write_text('# v1.2.3\n\n原生管理器更新日志。\n', encoding='utf-8')
         def fixture(code='12301', channel='stable', url=UPDATE_URL):
             with zipfile.ZipFile(package, 'w') as archive:
-                archive.writestr('module.prop', f'id=AD_Killer_By_NFQUEUE\nversion=v1.2.3\nversionCode={code}\nreleaseChannel={channel}\nupdateJson={url}\n')
+                archive.writestr('module.prop', f'id=ADK_MVP\nversion=v1.2.3\nversionCode={code}\nreleaseChannel={channel}\nupdateJson={url}\n')
             write_checksum(package)
         def rejected():
             try:

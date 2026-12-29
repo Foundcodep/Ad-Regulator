@@ -41,7 +41,7 @@ int main() {
     fs::path root(created), directory = root/"updates";
     const std::string bytes = "PK\003\004test-package";
     const auto digest = hash(bytes);
-    std::string checksum = digest+"  AD_Killer_By_NFQUEUE-v1.2.zip\n";
+    std::string checksum = digest+"  ADK_MVP-v1.2.zip\n";
     bool limited = false;
     std::string fetch_error, prefix_error, payload = bytes;
     auto prefix = [&](const std::string &url,std::string &out,bool &cut,size_t limit) {
@@ -68,7 +68,7 @@ int main() {
         limited = fault == 0;
         prefix_error = fault == 1 ? "TLS failed" : "";
         fetch_error = fault == 2 ? "download failed" : "";
-        checksum = digest+"  "+(fault == 3 ? "wrong.zip" : "AD_Killer_By_NFQUEUE-v1.2.zip")+"\n";
+        checksum = digest+"  "+(fault == 3 ? "wrong.zip" : "ADK_MVP-v1.2.zip")+"\n";
         payload = fault == 4 ? bytes+"corrupt" : bytes;
         assert(!module_update::download("1.2",directory,fetch,prefix).empty());
         assert(module_update::ready_version(directory).empty());

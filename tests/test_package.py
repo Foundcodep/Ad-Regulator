@@ -77,7 +77,7 @@ def main() -> None:
         for name, _ in FILES:
             path = package / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            if name == "AD_Killer_By_NFQUEUE":
+            if name == "adk_mvp":
                 content = b"\x7fELF" + version.encode("ascii")
             elif name == "module.prop":
                 content = module_prop.encode("utf-8")
@@ -92,7 +92,7 @@ def main() -> None:
         first = base / "first.zip"
         second = base / "second.zip"
         create_module_zip(package, first, 315532800)
-        release_zip = base / f"AD_Killer_By_NFQUEUE-v{version}.zip"
+        release_zip = base / f"ADK_MVP-v{version}.zip"
         create_module_zip(package, release_zip, 315532800)
         write_checksum(release_zip)
         notes = base / "notes.md"

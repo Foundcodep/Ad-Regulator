@@ -1,4 +1,4 @@
-export const RELEASES_URL = 'https://github.com/fengwenhua/AD_Killer_By_NFQUEUE/releases';
+export const RELEASES_URL = 'https://github.com/Foundcodep/Ad-Regulator/releases';
 // Notes come from the latest GitHub Release, independently of the installed
 // version and update channel. Never render external HTML or bundled history.
 export function latestReleaseNotes(response) {
@@ -33,7 +33,7 @@ export function parseRelease(value) {
       typeof value.tag_name !== 'string' || !value.tag_name.startsWith('v')) return null;
   const version = value.tag_name.slice(1);
   if (!versionParts(version) || value.html_url !== `${RELEASES_URL}/tag/v${version}` || !Array.isArray(value.assets)) return null;
-  const name = `AD_Killer_By_NFQUEUE-v${version}.zip`;
+  const name = `ADK_MVP-v${version}.zip`;
   const zipUrl = `${RELEASES_URL}/download/v${version}/${name}`;
   const zips = value.assets.filter(asset => asset?.name === name);
   const checksums = value.assets.filter(asset => asset?.name === name + '.sha256');
@@ -48,10 +48,10 @@ export function selectRelease(response, preview) {
   if (response?.update) {
     const value = response.update, version = typeof value.version === 'string' ? value.version.replace(/^v/,'') : '';
     const base = `${RELEASES_URL}/download/v${version}/`;
-    if (value.module !== 'AD_Killer_By_NFQUEUE' || !versionParts(version) ||
+    if (value.module !== 'ADK_MVP' || !versionParts(version) ||
         !Number.isSafeInteger(value.versionCode) || value.versionCode < 1 ||
         !/^[a-f0-9]{64}$/.test(value.sha256 || '') ||
-        value.zipUrl !== base+`AD_Killer_By_NFQUEUE-v${version}.zip` || value.changelog !== base+'changelog.md') return null;
+        value.zipUrl !== base+`ADK_MVP-v${version}.zip` || value.changelog !== base+'changelog.md') return null;
     if (value.releaseChannel !== undefined && !['stable', 'preview'].includes(value.releaseChannel)) return null;
     const isPreview = value.releaseChannel === 'preview';
     if (isPreview && !preview) return null;

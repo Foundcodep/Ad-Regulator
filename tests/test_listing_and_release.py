@@ -35,7 +35,7 @@ class FakeGitHub:
         self.immutable = True
         self.setting = {'enabled': True}
         self.artifact_body = b''
-        self.artifact_name = 'AD_Killer_By_NFQUEUE-module'
+        self.artifact_name = 'ADK_MVP-module'
         self.remote = None
         self.latest = 10
 
@@ -109,7 +109,7 @@ class FakeGitHub:
 
 class ListingTests(unittest.TestCase):
     def test_real_manifest(self):
-        self.assertEqual(validate()['id'], 'AD_Killer_By_NFQUEUE')
+        self.assertEqual(validate()['id'], 'ADK_MVP')
 
     def test_bad_manifest(self):
         original = json.loads((ROOT / 'module.yaml').read_text())
@@ -133,7 +133,7 @@ class PublicationTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name)
         self.github = FakeGitHub()
-        self.package = self.directory / 'AD_Killer_By_NFQUEUE-v1.2.6.zip'
+        self.package = self.directory / 'ADK_MVP-v1.2.6.zip'
         self.props = (ROOT / 'module/module.prop').read_text().replace('v1.2.5', 'v1.2.6').replace('12501', '12601')
         # Build fixtures independently of the project's current version.
         self.props = '\n'.join(line for line in self.props.splitlines() if not line.startswith(('version=', 'versionCode='))) + '\nversion=v1.2.6\nversionCode=12601\n'
@@ -219,7 +219,7 @@ class PublicationTests(unittest.TestCase):
         generate(self.package, self.directory / 'source-notes.md')
         self.manifest['channel'] = 'preview'
         self.manifest['assets'] = {name: hashlib.sha256((self.directory / name).read_bytes()).hexdigest() for name in self.manifest['assets']}
-        self.github.artifact_name = 'AD_Killer_By_NFQUEUE-module-preview'
+        self.github.artifact_name = 'ADK_MVP-module-preview'
         stream = io.BytesIO()
         with zipfile.ZipFile(stream,'w') as archive:
             for name in self.manifest['assets']: archive.writestr(name,(self.directory/name).read_bytes())

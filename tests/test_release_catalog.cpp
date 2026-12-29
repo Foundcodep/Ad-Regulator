@@ -6,9 +6,9 @@
 #include <iostream>
 #include <thread>
 
-static const std::string repo = "https://github.com/fengwenhua/AD_Killer_By_NFQUEUE";
+static const std::string repo = "https://github.com/Foundcodep/Ad-Regulator";
 static std::string release(const std::string &version = "1.2", const std::string &body = "notes") {
-    const auto name = "AD_Killer_By_NFQUEUE-v" + version + ".zip", url = repo + "/releases/download/v" + version + "/" + name;
+    const auto name = "ADK_MVP-v" + version + ".zip", url = repo + "/releases/download/v" + version + "/" + name;
     return "{\"tag_name\":\"v" + version + "\",\"draft\":false,\"prerelease\":false,\"html_url\":\"" + repo + "/releases/tag/v" + version +
         "\",\"body\":" + source_json_string(body) + ",\"assets\":[{\"name\":\"" + name + "\",\"size\":500,\"browser_download_url\":\"" + url +
         "\"},{\"name\":\"" + name + ".sha256\",\"size\":96,\"browser_download_url\":\"" + url + ".sha256\"}]}";
@@ -70,7 +70,7 @@ int main() {
     invalid.replace(invalid.find("500"), 3, "5e2");
     assert(release_catalog::project("[" + invalid + "]", repo).candidates == 0);
     invalid = release();
-    invalid.insert(invalid.size() - 2, ",{\"name\":\"AD_Killer_By_NFQUEUE-v1.2.zip\"}");
+    invalid.insert(invalid.size() - 2, ",{\"name\":\"ADK_MVP-v1.2.zip\"}");
     assert(release_catalog::project("[" + invalid + "]", repo).candidates == 0);
     invalid = release(); invalid.replace(invalid.find("\"size\":96"), 9, "\"size\":0");
     assert(release_catalog::project("[" + invalid + "]", repo).candidates == 0);

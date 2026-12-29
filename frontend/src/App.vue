@@ -11,6 +11,7 @@ import { useFeedback } from './composables/useFeedback.js';
 import { useTheme } from './composables/useTheme.js';
 import { useSourcePreview } from './composables/useSourcePreview.js';
 import { useModuleInfo } from './composables/useModuleInfo.js';
+import { useModuleUpdate } from './composables/useModuleUpdate.js';
 import { useNavigationMotion } from './composables/useNavigationMotion.js';
 import { useUiPreferences } from './composables/useUiPreferences.js';
 import { useLiveMetrics } from './composables/useLiveMetrics.js';
@@ -32,6 +33,7 @@ const sync = reactive(useSync(api, feedbackRaw, sourcesRaw.history, engineRaw.re
 const syncSettings = reactive(useSyncSettings(api));
 const { theme, toggle: toggleTheme } = useTheme();
 const moduleInfoRaw = useModuleInfo(api), moduleInfo = reactive(moduleInfoRaw);
+const updates = reactive(useModuleUpdate(api, moduleInfoRaw, feedbackRaw));
 const page = ref('home'), mainElement = ref(null), navigationElement = ref(null), themeButton = ref(null);
 useLiveMetrics(engineRaw,page);
 const { leaving, selected, navigate } = useNavigationMotion(page, mainElement, theme, themeButton);
@@ -39,6 +41,7 @@ const pages = [{ id: 'home', label: '概览', icon: 'home' }, { id: 'apps', labe
 onMounted(async () => {
   feedback.log('控制台已就绪');
   await Promise.all([engine.refresh(), custom.load(), sources.load(), moduleInfo.load(), syncSettings.load()]);
+  await updates.initialize();
   await apps.load();
   await sync.resume();
   feedback.log(engine.ready ? '已连接引擎接口' : '未连接引擎接口，请在管理器中打开页面', engine.ready ? 'ok' : 'error');
@@ -61,7 +64,7 @@ onMounted(async () => {
     <section id="home" class="page" aria-label="概览" :data-active="page === 'home' || undefined" :data-leaving="leaving.includes('home') || undefined" :inert="page !== 'home'"><HomeView :engine="engine" :sync="sync" :apps="apps" :feedback="feedback" :module-info="moduleInfo" /></section>
     <section id="apps" class="page" aria-label="应用名单" :data-active="page === 'apps' || undefined" :data-leaving="leaving.includes('apps') || undefined" :inert="page !== 'apps'"><AppsView :apps="apps" :engine="engine" /></section>
     <section id="rules" class="page" aria-label="规则管理" :data-active="page === 'rules' || undefined" :data-leaving="leaving.includes('rules') || undefined" :inert="page !== 'rules'"><RulesView :sources="sources" :custom="custom" :previews="previews" :sync="sync" /></section>
-    <section id="settings" class="page" aria-label="设置" :data-active="page === 'settings' || undefined" :data-leaving="leaving.includes('settings') || undefined" :inert="page !== 'settings'"><SettingsView :preferences="preferences" :sync-settings="syncSettings" /></section>
+    <section id="settings" class="page" aria-label="设置" :data-active="page === 'settings' || undefined" :data-leaving="leaving.includes('settings') || undefined" :inert="page !== 'settings'"><SettingsView :preferences="preferences" :sync-settings="syncSettings" :updates="updates" :module-info="moduleInfo" /></section>
   </main>
   <SourcePreview :model="previews" />
   <div id="toast" role="status" :class="{ show: feedback.toastText }">{{ feedback.toastText }}</div>

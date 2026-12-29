@@ -7,7 +7,7 @@ import re
 import sys
 import zipfile
 
-REPO = 'https://github.com/fengwenhua/AD_Killer_By_NFQUEUE'
+REPO = 'https://github.com/Foundcodep/Ad-Regulator'
 UPDATE_URL = REPO + '/releases/latest/download/update.json'
 INT32_MAX = 2**31 - 1
 
@@ -34,7 +34,7 @@ def validate_manager_update(package):
             props[key] = value
     code = props.get('versionCode', '')
     version = props.get('version', '')
-    if props.get('id') != 'AD_Killer_By_NFQUEUE' or not re.fullmatch(r'v[0-9]{1,6}\.[0-9]{1,6}(?:\.[0-9]{1,6})?', version):
+    if props.get('id') != 'ADK_MVP' or not re.fullmatch(r'v[0-9]{1,6}\.[0-9]{1,6}(?:\.[0-9]{1,6})?', version):
         raise ValueError('invalid module identity/version')
     if not re.fullmatch(r'[0-9]{1,10}', code) or not 1 <= int(code) <= INT32_MAX:
         raise ValueError('versionCode must be a positive signed int32 for root managers')
@@ -43,7 +43,7 @@ def validate_manager_update(package):
     channel = props.get('releaseChannel')
     if channel not in ('stable', 'preview'):
         raise ValueError('package releaseChannel must be explicit')
-    name = f'AD_Killer_By_NFQUEUE-{version}.zip'
+    name = f'ADK_MVP-{version}.zip'
     if package.name != name:
         raise ValueError('package filename/version mismatch')
     metadata = json.loads((package.parent / 'update.json').read_text(encoding='utf-8'), object_pairs_hook=unique_object)

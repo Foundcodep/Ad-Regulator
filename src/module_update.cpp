@@ -29,8 +29,8 @@ namespace {
 constexpr const char *REPO = ADK_NFQ_TEST_RELEASE_REPO;
 constexpr const char *API = ADK_NFQ_TEST_RELEASE_API;
 #else
-constexpr const char *REPO = "https://github.com/fengwenhua/AD_Killer_By_NFQUEUE";
-constexpr const char *API = "https://api.github.com/repos/fengwenhua/AD_Killer_By_NFQUEUE/releases";
+constexpr const char *REPO = "https://github.com/Foundcodep/Ad-Regulator";
+constexpr const char *API = "https://api.github.com/repos/Foundcodep/Ad-Regulator/releases";
 #endif
 constexpr const char *DIRECTORY = DATA_DIR "/tmp/module_updates";
 constexpr size_t MAX_PACKAGE_BYTES = 64u * 1024u * 1024u;
@@ -126,7 +126,7 @@ std::string install_package(const std::string &path) {
 }
 
 std::string package_name(const std::string &version) {
-    return valid_version(version) ? "AD_Killer_By_NFQUEUE-v"+version+".zip" : "";
+    return valid_version(version) ? "ADK_MVP-v"+version+".zip" : "";
 }
 std::string asset_url(const std::string &version) {
     return valid_version(version) ? std::string(REPO)+"/releases/download/v"+version+"/"+package_name(version) : "";

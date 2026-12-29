@@ -7,7 +7,7 @@ import re
 import sys
 import zipfile
 
-REPO = 'https://github.com/fengwenhua/AD_Killer_By_NFQUEUE'
+REPO = 'https://github.com/Foundcodep/Ad-Regulator'
 
 
 def generate(package: Path, notes: Path):
@@ -16,9 +16,9 @@ def generate(package: Path, notes: Path):
     version = props['version'].removeprefix('v')
     if props.get('releaseChannel', 'stable') not in ('stable', 'preview'):
         raise ValueError('invalid release channel')
-    if props['id'] != 'AD_Killer_By_NFQUEUE' or not re.fullmatch(r'\d{1,6}\.\d{1,6}(?:\.\d{1,6})?', version):
+    if props['id'] != 'ADK_MVP' or not re.fullmatch(r'\d{1,6}\.\d{1,6}(?:\.\d{1,6})?', version):
         raise ValueError('invalid module identity or version')
-    name = f'AD_Killer_By_NFQUEUE-v{version}.zip'
+    name = f'ADK_MVP-v{version}.zip'
     if package.name != name or not re.fullmatch(r'[0-9]{1,10}', props['versionCode']) or not 1 <= int(props['versionCode']) <= 2**31 - 1:
         raise ValueError('package name/versionCode mismatch')
     digest = hashlib.sha256(package.read_bytes()).hexdigest()

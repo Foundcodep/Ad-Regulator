@@ -6,7 +6,7 @@ import { RELEASES_URL } from '../src/domain/updates.js';
 const ok=value=>({code:0,stdout:JSON.stringify(value),stderr:''});
 const info=()=>({verified:ref(true),mismatch:ref(false),version:ref('1.2.13'),versionCode:ref(13301),releaseChannel:ref('stable')});
 function release(version='1.2.14') {
- const name=`AD_Killer_By_NFQUEUE-v${version}.zip`,url=`${RELEASES_URL}/download/v${version}/${name}`;
+ const name=`ADK_MVP-v${version}.zip`,url=`${RELEASES_URL}/download/v${version}/${name}`;
  return {tag_name:'v'+version,draft:false,prerelease:false,html_url:`${RELEASES_URL}/tag/v${version}`,assets:[{name,size:500,browser_download_url:url},{name:name+'.sha256',size:96,browser_download_url:url+'.sha256'}]};
 }
 function fixture({failed=false,unknown=false,other=false}={}) {

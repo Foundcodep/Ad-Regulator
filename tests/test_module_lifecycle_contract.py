@@ -20,11 +20,11 @@ def main() -> None:
 
     service = (ROOT / "module/service.sh").read_text(encoding="utf-8")
     disabled_check = service.index("should_autostart || exit 0")
-    start = service.index('"$MODDIR/AD_Killer_By_NFQUEUE" --start')
+    start = service.index('"$MODDIR/ADK_MVP" --start')
     assert disabled_check < start, "boot service must honor persisted pause before start"
     assert service.index('--prepare-reboot') < disabled_check
     hook = (ROOT / 'module/emulated-soft-reboot.sh').read_text()
-    assert '"$MODDIR/AD_Killer_By_NFQUEUE" --prepare-reboot' in hook
+    assert '"$MODDIR/ADK_MVP" --prepare-reboot' in hook
     assert '--stop\n' not in hook
     assert '"$i" -ge 180 ] && exit 0' in service, "incomplete boot must skip startup"
     assert '"autostart=false\\n"' in main_source, "installation must default to no autostart"

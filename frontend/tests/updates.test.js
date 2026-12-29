@@ -5,7 +5,7 @@ import { compareVersions, parseRelease, selectRelease, latestReleaseNotes, RELEA
 import { useModuleUpdate } from '../src/composables/useModuleUpdate.js';
 
 function fixture(version = '1.2', prerelease = false) {
-  const name = `AD_Killer_By_NFQUEUE-v${version}.zip`;
+  const name = `ADK_MVP-v${version}.zip`;
   const url = `${RELEASES_URL}/download/v${version}/${name}`;
   return { tag_name: 'v'+version, draft:false, prerelease, html_url:`${RELEASES_URL}/tag/v${version}`,
     body:'Release notes <img src=x onerror=alert(1)>',assets:[{name,size:500,browser_download_url:url},{name:name+'.sha256',size:96,browser_download_url:url+'.sha256'}] };
@@ -34,8 +34,8 @@ test('same-version preview upgrades to stable, never in reverse or downwards; un
   }
   for (const releases of [[fixture('1.2.2',true),fixture('1.2.2')],[fixture('1.2.2'),fixture('1.2.2',true)]])
     assert.equal(selectRelease(releases,true).preview,false);
-  const metadata={module:'AD_Killer_By_NFQUEUE',version:'v1.2.2',versionCode:12200,releaseChannel:'preview',sha256:'a'.repeat(64),
-    zipUrl:`${RELEASES_URL}/download/v1.2.2/AD_Killer_By_NFQUEUE-v1.2.2.zip`,changelog:`${RELEASES_URL}/download/v1.2.2/changelog.md`};
+  const metadata={module:'ADK_MVP',version:'v1.2.2',versionCode:12200,releaseChannel:'preview',sha256:'a'.repeat(64),
+    zipUrl:`${RELEASES_URL}/download/v1.2.2/ADK_MVP-v1.2.2.zip`,changelog:`${RELEASES_URL}/download/v1.2.2/changelog.md`};
   assert.equal(selectRelease({update:metadata},false),null);
   assert.equal(selectRelease({update:metadata},true).preview,true);
 });
@@ -101,8 +101,8 @@ test('release policy validates exact repository assets, bounds, draft/preview an
   assert.equal(parseRelease(malicious),null);
   assert.equal(selectRelease([fixture('1.2'),fixture('1.3',true)],false).version,'1.2');
   assert.equal(selectRelease([fixture('1.2'),fixture('1.3',true)],true).version,'1.3');
-  const metadata={module:'AD_Killer_By_NFQUEUE',version:'v1.2',versionCode:120,sha256:'a'.repeat(64),
-    zipUrl:`${RELEASES_URL}/download/v1.2/AD_Killer_By_NFQUEUE-v1.2.zip`,changelog:`${RELEASES_URL}/download/v1.2/changelog.md`};
+  const metadata={module:'ADK_MVP',version:'v1.2',versionCode:120,sha256:'a'.repeat(64),
+    zipUrl:`${RELEASES_URL}/download/v1.2/ADK_MVP-v1.2.zip`,changelog:`${RELEASES_URL}/download/v1.2/changelog.md`};
   assert.equal(selectRelease({update:metadata},false).version,'1.2');
   assert.equal(selectRelease({update:{...metadata,sha256:'bad'}},false),null);
   assert.equal(selectRelease({update:{...metadata,zipUrl:'https://evil.example/x'}},false),null);

@@ -63,7 +63,7 @@ def validate_manifest(manifest, props, root=ROOT):
     pattern = manifest.get('release', {}).get('assetPattern', '')
     if not isinstance(pattern, str) or not 1 <= len(pattern) <= 128 or '/' in pattern or '\\' in pattern:
         raise ValueError('invalid release asset pattern')
-    if not fnmatch.fnmatchcase('AD_Killer_By_NFQUEUE-' + props['version'] + '.zip', pattern):
+    if not fnmatch.fnmatchcase('ADK_MVP-' + props['version'] + '.zip', pattern):
         raise ValueError('asset pattern does not match our versioned ZIP')
     for key in ('id', 'name', 'version', 'versionCode', 'author', 'description'):
         if not props.get(key):

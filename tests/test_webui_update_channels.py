@@ -24,8 +24,8 @@ def main():
                   ksu.exec=(command,options,callback)=>{
                     let value;
                     if(command.includes(' --module-update-check ')) {
-                      const base='https://github.com/fengwenhua/AD_Killer_By_NFQUEUE/releases';
-                      const name=`AD_Killer_By_NFQUEUE-v${currentVersion}.zip`, url=`${base}/download/v${currentVersion}/${name}`;
+                      const base='https://github.com/Foundcodep/Ad-Regulator/releases';
+                      const name=`ADK_MVP-v${currentVersion}.zip`, url=`${base}/download/v${currentVersion}/${name}`;
                       value={tag_name:'v'+currentVersion,draft:false,prerelease:targetChannel==='preview',html_url:`${base}/tag/v${currentVersion}`,
                         assets:[{name,size:500,browser_download_url:url},{name:name+'.sha256',size:96,browser_download_url:url+'.sha256'}]};
                     } else if(command.includes(' --module-update-status')) value={version:ready,channel:targetChannel,rebootRequired:reboot};

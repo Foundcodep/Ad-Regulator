@@ -33,7 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tests'))
 from validate_manager_update import validate_manager_update
 
-REPOSITORY = 'fengwenhua/AD_Killer_By_NFQUEUE'
+REPOSITORY = 'Foundcodep/Ad-Regulator'
 API = 'https://api.github.com/repos/' + REPOSITORY
 REPO = 'https://github.com/' + REPOSITORY
 MAX_DOWNLOAD = 128 * 1024 * 1024
@@ -227,21 +227,21 @@ def check_monotonic(github, metadata):
 def validate_assets(directory, manifest):
     require(re.fullmatch(r'v[0-9]{1,6}\.[0-9]{1,6}(?:\.[0-9]{1,6})?', manifest.get('version', '')) is not None, 'invalid manifest version')
     require(manifest.get('channel') in ('stable', 'preview'), 'invalid manifest channel')
-    require(set(manifest['assets']) == {'AD_Killer_By_NFQUEUE-' + manifest['version'] + '.zip',
-            'AD_Killer_By_NFQUEUE-' + manifest['version'] + '.zip.sha256', 'update.json', 'changelog.md'}, 'unexpected release assets')
+    require(set(manifest['assets']) == {'ADK_MVP-' + manifest['version'] + '.zip',
+            'ADK_MVP-' + manifest['version'] + '.zip.sha256', 'update.json', 'changelog.md'}, 'unexpected release assets')
     for name, digest in manifest['assets'].items():
         require(Path(name).name == name and name not in ('.', '..'), 'unsafe asset name')
         require(re.fullmatch(r'[0-9a-f]{64}', digest) is not None, 'invalid asset digest')
         path = directory / name
         require(not path.is_symlink() and path.is_file() and path.stat().st_size <= MAX_DOWNLOAD, 'unsafe artifact file: ' + name)
         require(hashlib.sha256(path.read_bytes()).hexdigest() == digest, 'artifact changed: ' + name)
-    metadata = validate_manager_update(directory / ('AD_Killer_By_NFQUEUE-' + manifest['version'] + '.zip'))
+    metadata = validate_manager_update(directory / ('ADK_MVP-' + manifest['version'] + '.zip'))
     require(metadata['releaseChannel'] == manifest['channel'], 'artifact channel mismatch')
     return metadata
 
 
 def ci_artifact(github, run_id, channel):
-    name = 'AD_Killer_By_NFQUEUE-module' + ('-preview' if channel == 'preview' else '')
+    name = 'ADK_MVP-module' + ('-preview' if channel == 'preview' else '')
     matches = [item for item in github.pages(f'/actions/runs/{run_id}/artifacts', 'artifacts')
                if item['name'] == name and not item['expired']]
     require(len(matches) == 1, 'missing or ambiguous CI artifact')
@@ -284,7 +284,7 @@ def prepare(github, run_id, version, channel, output, release_id=None, allow_exi
     artifact = ci_artifact(github, run_id, channel)
     data = github.artifact(artifact['id'])
     require(artifact.get('digest') == 'sha256:' + hashlib.sha256(data).hexdigest(), 'CI artifact digest mismatch')
-    name = 'AD_Killer_By_NFQUEUE-' + version + '.zip'
+    name = 'ADK_MVP-' + version + '.zip'
     names = {name, name + '.sha256', 'update.json', 'changelog.md'}
     output.mkdir(parents=True, exist_ok=False)
     with zipfile.ZipFile(io.BytesIO(data)) as archive:

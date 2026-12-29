@@ -18,11 +18,11 @@ def run_case(config, boot="1", changed_config=None, expect_start=False,
             conf.write_text(config)
         # Only redirect the data file; all control flow is the shipped script.
         source = (ROOT / "module/service.sh").read_text()
-        source = source.replace("STATE_CONF=/data/adb/AD_Killer_By_NFQUEUE/state.conf",
+        source = source.replace("STATE_CONF=/data/adb/ADK_MVP/state.conf",
                                 'STATE_CONF="$BOOT_TEST_DIR/state.conf"')
         (base / "service.sh").write_text(source)
         scripts = {
-            "AD_Killer_By_NFQUEUE": '#!/bin/sh\nprintf "%s\\n" "$*" >> "$BOOT_TEST_DIR/calls"\n'
+            "ADK_MVP": '#!/bin/sh\nprintf "%s\\n" "$*" >> "$BOOT_TEST_DIR/calls"\n'
                 'if [ "$1" = --prepare-reboot ] && [ "$BOOT_TEST_PREPARE_FAILS" = 1 ]; then exit 1; fi\n',
             "getprop": '#!/bin/sh\nprintf "%s\\n" "$BOOT_TEST_PROPERTY"\n',
             "sleep": '#!/bin/sh\necho sleep >> "$BOOT_TEST_DIR/sleeps"\n'

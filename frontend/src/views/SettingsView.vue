@@ -2,9 +2,10 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import UiIcon from '../components/UiIcon.vue';
 import ActionButton from '../components/ActionButton.vue';
+import ModuleUpdatePanel from '../components/ModuleUpdatePanel.vue';
 import { PREVIEW_MIN, PREVIEW_MAX } from '../composables/useUiPreferences.js';
 import { SYNC_MAX, SYNC_INTERVAL_MAX, SYNC_RETRIES_MAX } from '../composables/useSyncSettings.js';
-defineProps({ preferences: Object, syncSettings: Object });
+defineProps({ preferences: Object, syncSettings: Object, updates: Object, moduleInfo: Object });
 const active = ref(''), root = ref(null), heading = ref(null);
 const scrolled = ref(false);
 let scrollPane;
@@ -17,6 +18,7 @@ onBeforeUnmount(() => scrollPane?.removeEventListener('scroll', trackScroll));
 const entries = [
   { id: 'sync', title: '规则同步', icon: 'sync' },
   { id: 'preview', title: '内容预览', icon: 'rules' },
+  { id: 'updates', title: '模块更新', icon: 'download' },
 ];
 const positions = new Map();
 let lastEntry = '', revision = 0;
@@ -49,7 +51,7 @@ async function show(id) {
         <button type="button" class="settings-entry" :data-settings-entry="entry.id" :aria-controls="'settings-' + entry.id" @click="show(entry.id)">
           <span class="settings-entry-icon"><UiIcon :name="entry.icon" /></span>
           <span class="settings-entry-label">{{ entry.title }}</span>
-          <span class="settings-entry-value">{{ entry.id === 'sync' ? (syncSettings.ready ? syncSettings.count + ' 并发 · ' + syncSettings.interval + ' 分钟' : '未读取') : preferences.characters + ' 字符' }}</span>
+          <span class="settings-entry-value">{{ entry.id === 'sync' ? (syncSettings.ready ? syncSettings.count + ' 并发 · ' + syncSettings.interval + ' 分钟' : '未读取') : entry.id === 'updates' ? '当前 v' + moduleInfo.version : preferences.characters + ' 字符' }}</span>
           <UiIcon name="chevron" />
         </button>
       </template>
@@ -77,6 +79,9 @@ async function show(id) {
           <p id="previewSettingsStatus" class="sync-note" :data-kind="preferences.error ? 'error' : 'success'" role="status">{{ preferences.error || preferences.message }}</p>
         </form>
       </section>
+      <div v-show="active === 'updates'" id="settings-updates-pane">
+        <ModuleUpdatePanel :updates="updates" :module-info="moduleInfo" :active="active === 'updates'" />
+      </div>
     </div>
   </div>
 </template>

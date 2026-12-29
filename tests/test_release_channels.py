@@ -28,7 +28,7 @@ def main():
     assert stable['sha256'] != preview['sha256']
     for directory, metadata, channel in ((root, stable, 'stable'), (root / 'preview', preview, 'preview')):
         assert metadata['releaseChannel'] == channel
-        package = directory / f"AD_Killer_By_NFQUEUE-{metadata['version']}.zip"
+        package = directory / f"ADK_MVP-{metadata['version']}.zip"
         assert hashlib.sha256(package.read_bytes()).hexdigest() == metadata['sha256']
         with zipfile.ZipFile(package) as archive:
             props = dict(line.split('=', 1) for line in archive.read('module.prop').decode().splitlines() if '=' in line)
@@ -38,7 +38,7 @@ def main():
             html = archive.read('webroot/index.html').decode()
             assert embedded_version_code(html) == metadata['versionCode']
             assert re.search(rf'releaseChannel:([\x22\x27`]){channel}\1', html)
-            assert channel.encode() in archive.read('AD_Killer_By_NFQUEUE')
+            assert channel.encode() in archive.read('adk_mvp')
     print('Stable/preview package identity, UI, versionCode and metadata separation passed')
 
 

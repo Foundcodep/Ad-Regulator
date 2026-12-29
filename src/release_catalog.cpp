@@ -46,7 +46,7 @@ std::string entry(const Value &value, const std::string &repo, bool notes) {
     } else {
         const auto assets = value.get("assets");
         if (!assets || assets->kind != Kind::ARRAY) return "";
-        const auto package = "AD_Killer_By_NFQUEUE-" + *tag + ".zip";
+        const auto package = "ADK_MVP-" + *tag + ".zip";
         const auto download = repo + "/releases/download/" + *tag + "/" + package;
         uint64_t size = 0, checksum_size = 0;
         size_t zips = 0, checksums = 0;

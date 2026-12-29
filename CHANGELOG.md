@@ -1,3 +1,12 @@
+# v1.3.7
+
+- WebUI 设置页新增“模块更新”入口：可检查 GitHub Release、下载并校验安装包、交由根管理器安装
+- 在线更新源指向本仓库 Foundcodep/Ad-Regulator，安装包资产名为 ADK_MVP-v<版本>.zip
+- 支持稳定版（update.json）与预览版（GitHub Releases API）两种检查通道
+- 默认安装来源与推荐来源改为 6 个保守规则源，避免激进列表误拦微信/QQ/抖音/支付宝等登录与认证域名
+- 补齐 module.prop 的 updateJson（Foundcodep/Ad-Regulator），发布脚本/包名校验统一为 ADK_MVP
+- 修正前端与发布契约测试中残留的旧模块名
+
 # v1.3.6
 
 - 单一 Hosts 模式：删除 AdGuard 分类与双模式切换，Hosts / AdGuard 格式来源统一归一化为唯一规则库（黑 129 万条量级、后缀匹配与 @@ 白名单保留）

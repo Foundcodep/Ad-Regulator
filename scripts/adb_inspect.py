@@ -20,7 +20,7 @@ import shutil
 import subprocess
 import time
 
-MODULE = 'AD_Killer_By_NFQUEUE'
+MODULE = 'ADK_MVP'
 DATA = '/data/adb/' + MODULE
 MODULE_DIR = '/data/adb/modules/' + MODULE
 MAX_OUTPUT = 2 * 1024 * 1024

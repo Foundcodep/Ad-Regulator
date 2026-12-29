@@ -18,7 +18,7 @@ def main():
             calls = base/'calls'
             env = {**os.environ, 'ADK_HOOK_TEST_CALLS': str(calls), 'PATH': str(base)+os.pathsep+os.environ['PATH']}
             if status is not None:
-                binary = base/'AD_Killer_By_NFQUEUE'
+                binary = base/'ADK_MVP'
                 binary.write_text(f'#!/bin/sh\necho "$*" >> "$ADK_HOOK_TEST_CALLS"\nexit {status}\n')
                 binary.chmod(0o755)
             timeout = base/'timeout'
