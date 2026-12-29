@@ -16,7 +16,6 @@ test('canonical source names survive progress parsing, while old/custom reports 
   assert.equal(sourceName(url,'AWAvenue 去广告规则'),'AWAvenue 去广告规则');
   assert.equal(sourceName(url,''),'raw.githubusercontent.com · AWAvenue-Ads-Rule.txt');
   assert.equal(sourceName(url,'x'.repeat(161)),sourceName(url));
-  assert.equal(sourceName('builtin:hagezi-pro-minus-fake'),'HaGeZi Pro − Fake');
   const p=syncProgress(sourceReport([{status:'accepted',name:'AdGuard DNS filter'}]),id);
   assert.equal(p.rows[0].name,'AdGuard DNS filter');
   assert.equal(p.rows[0].url,'https://example.org/0');

@@ -1,3 +1,10 @@
+# v1.3.8
+
+- 彻底移除内置 HaGeZi Pro / HaGeZi Pro − Fake 来源：不再出现在来源列表、WebUI 和同步流程
+- 默认安装来源与内置规则配方改为 6 个保守规则源（StevenBlack、AdGuard DNS / Mobile Ads / Tracking、EasyList China、乘风视频规则）
+- 来源自带的 @@ 白名单继续随同步合并进统一规则库；新增来源白名单计数（规则页显示“当前生效白名单 N 条，其中来源 M 条”）
+- 修复构建脚本、发布元数据、校验脚本与测试中残留的旧模块名
+
 # v1.3.7
 
 - WebUI 设置页新增“模块更新”入口：可检查 GitHub Release、下载并校验安装包、交由根管理器安装

@@ -1,7 +1,3 @@
-export const HAGEZI_ID = 'builtin:hagezi-pro-minus-fake';
-export const HAGEZI_PRO_ID = 'builtin:hagezi-pro';
-export const isBuiltinSource = url => url === HAGEZI_ID || url === HAGEZI_PRO_ID;
-export const builtinSourceName = url => url === HAGEZI_PRO_ID ? 'HaGeZi Pro' : 'HaGeZi Pro − Fake';
 export const validJob = id => typeof id === 'string' && id.length <= 96 && /^[0-9]+-[0-9]+$/.test(id);
 export const isPackage = value => /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/.test(value);
 export const lines = text => String(text || '').split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#') && !s.startsWith('!'));
@@ -26,7 +22,6 @@ export function jobObservation(result) {
 
 export function sourceUrlError(value, sources = [], exceptId = null) {
   if (sources.some(s => s.id !== exceptId && s.url === value)) return '该地址已存在';
-  if (isBuiltinSource(value)) return '';
   if (!value || value.length > 4096 || /[\s\x00-\x20\x7f\\]/.test(value)) return '地址为空、过长或包含空白/非法字符';
   try {
     const url = new URL(value);
@@ -36,14 +31,8 @@ export function sourceUrlError(value, sources = [], exceptId = null) {
 }
 
 export function normalizeSource(source, id) {
-  const builtin = isBuiltinSource(source.url);
-  const profiles = builtin && Array.isArray(source.profiles) ? source.profiles.slice(0, 2)
-    .filter(p => isBuiltinSource(p?.url) && Array.isArray(p.dependencies) && p.dependencies.length === (p.url === HAGEZI_PRO_ID ? 1 : 2) &&
-      p.dependencies.every(url => typeof url === 'string' && !isBuiltinSource(url) && !sourceUrlError(url)))
-    .map(p => ({ url: p.url, name: builtinSourceName(p.url), dependencies: [...p.dependencies] })) : [];
-  return { id, url: String(source.url), enabled: !!source.enabled, locked: builtin || !!source.locked,
-    name: builtin ? builtinSourceName(source.url) : String(source.name || ''), profiles,
-    dependencies: Array.isArray(source.dependencies) ? source.dependencies.slice(0, 2).map(String) : [] };
+  return { id, url: String(source.url), enabled: !!source.enabled, locked: !!source.locked,
+    name: String(source.name || ''), profiles: [], dependencies: [] };
 }
 
 export const sourceSnapshot = sources => sources.map(({ url, enabled }) => ({ url, enabled }));
@@ -115,7 +104,6 @@ export function sourceHistory(source, entries) {
     kind = fallback ? 'warning' : 'success'; needsAction = fallback;
     const count = (Number(entry.accepted_hosts) || 0) + (Number(entry.accepted_adguard) || 0);
     detail = `${count.toLocaleString()} 条有效规则（合并去重前）`;
-    if (entry.format === 'hagezi-pro-minus-fake') detail += `，已排除 Fake 中的 ${Number(entry.difference_removed || 0).toLocaleString()} 条域名`;
     if (fresh || fallback) {
       const age = Number(entry.cache_age_seconds), verified = Number(entry.cache_verified_at);
       const known = /^\d+$/.test(String(entry.cache_age_seconds ?? '')) && /^\d+$/.test(String(entry.cache_verified_at ?? '')) && Number.isSafeInteger(age) && age >= 0 && Number.isSafeInteger(verified) && verified > 0;

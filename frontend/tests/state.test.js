@@ -7,7 +7,6 @@ import { useEngine, waitEngine } from '../src/composables/useEngine.js';
 import { useApps } from '../src/composables/useApps.js';
 import { useCustomRules } from '../src/composables/useCustomRules.js';
 import { useFeedback } from '../src/composables/useFeedback.js';
-import { HAGEZI_ID, HAGEZI_PRO_ID } from '../src/domain/rules.js';
 import { PATHS } from '../src/services/api.js';
 import { applied } from './fixtures/apply.js';
 
@@ -15,10 +14,10 @@ const ok = (value = {}) => ({ code: 0, stdout: JSON.stringify(value), stderr: ''
 const feedback = () => ({ log() {}, toast() {}, consoleOpen: ref(false) });
 const memory = () => { const entries = new Map(); return { getItem: k => entries.get(k), setItem: (k, v) => entries.set(k, v), removeItem: k => entries.delete(k) }; };
 
-test('source CRUD, immutable builtin, stable toggle/test order, failed and successful save', async () => {
+test('source CRUD, stable toggle/test order, failed and successful save', async () => {
   const scope = effectScope(), commands = [], storage = memory();
   let saveFails = true, submitted;
-  const fixture = [{ url: 'https://off.org', enabled: false }, { url: 'https://on.org', enabled: true }, { url: HAGEZI_ID, enabled: false }];
+  const fixture = [{ url: 'https://off.org', enabled: false }, { url: 'https://on.org', enabled: true }, { url: 'https://third.org', enabled: false }];
   const api = {
     command: async args => { commands.push(args); return args === '--jobs-list' ? ok({ status: 'ok', jobs: [] }) : args === '--sources-list' ? ok({ status: 'ok', sources: fixture }) : args.startsWith('--source-test') ? ok({ status: 'started', job_id: '123-456' }) : ok({ status: 'success', exit_code: 0 }); },
     readFile: async () => '', readJob: async () => 'test only',
@@ -32,52 +31,27 @@ test('source CRUD, immutable builtin, stable toggle/test order, failed and succe
     await sources.save(); assert.match(sources.message.value, /保存失败/); assert.equal(sources.dirty.value, true);
     assert.deepEqual(sources.displayRows.value.map(r => r.id), [1, 0, 2]);
     sources.toggle(sources.rows.value[0], true);
-    const builtin = sources.rows.value[2];
-    sources.edit(builtin); assert.equal(sources.editor.value, null);
-    sources.remove(builtin); assert.equal(sources.rows.value.length, 3);
-    await sources.test(builtin); assert.match(sources.message.value, /测试通过/);
+    const third = sources.rows.value[2];
+    sources.edit(third); assert.equal(sources.editor.value.id, 2); sources.editor.value = null;
+    sources.remove(third); assert.equal(sources.rows.value.length, 2);
+    await sources.test(sources.rows.value[0]); assert.match(sources.message.value, /测试通过/);
     assert.equal(sources.history.value.length, 0); assert.equal(storage.getItem('ad-killer-by-nfqueue-source-test'), undefined);
     saveFails = false; await sources.save();
-    assert.equal(sources.dirty.value, false); assert.deepEqual(sources.displayRows.value.map(r => r.id), [0, 1, 2]);
-    assert.match(submitted, /# disabled: builtin:hagezi-pro-minus-fake/);
+    assert.equal(sources.dirty.value, false); assert.deepEqual(sources.displayRows.value.map(r => r.id), [0, 1]);
+    assert.match(submitted, /# disabled: https:\/\/on.org/);
     sources.edit(); sources.editor.value.url = 'https://new.org'; assert.equal(sources.applyEdit(), true);
-    assert.equal(sources.rows.value.length, 4); assert.equal(sources.displayRows.value.at(-1).url, 'https://new.org');
+    assert.equal(sources.rows.value.length, 3); assert.equal(sources.displayRows.value.at(-1).url, 'https://new.org');
     assert.equal(commands.filter(c => /--(?:start|stop|daemon|reload)/.test(c)).length, 0);
   } finally { scope.stop(); }
 });
 
 test('dispose source observer leaves resumable job and prevents delayed status publication', async () => {
   const scope = effectScope(), storage = memory();
-  storage.setItem('ad-killer-by-nfqueue-source-test', JSON.stringify({ id: '123-456', url: HAGEZI_ID }));
-  const api = { command: async args => args === '--sources-list' ? ok({ status: 'ok', sources: [{ url: HAGEZI_ID }] }) : ok({ status: 'running' }), readFile: async () => '', readJob: async () => 'still running' };
+  storage.setItem('ad-killer-by-nfqueue-source-test', JSON.stringify({ id: '123-456', url: 'https://example.org' }));
+  const api = { command: async args => args === '--sources-list' ? ok({ status: 'ok', sources: [{ url: 'https://example.org' }] }) : ok({ status: 'running' }), readFile: async () => '', readJob: async () => 'still running' };
   const sources = scope.run(() => useSources(api, feedback(), storage));
   await sources.load(); await nextTick(); scope.stop();
   assert.ok(storage.getItem('ad-killer-by-nfqueue-source-test')); assert.equal(sources.history.value.length, 0);
-});
-
-test('HaGeZi profiles are explicit drafts, preserve enablement/order and save without applying rules', async () => {
-  const scope=effectScope(), calls=[], notices=[];
-  const pro='https://example.org/pro',fake='https://example.org/fake';
-  const profiles=[{url:HAGEZI_PRO_ID,dependencies:[pro]},{url:HAGEZI_ID,dependencies:[pro,fake]}];
-  let current={url:HAGEZI_ID,enabled:false,locked:true,dependencies:[pro,fake],profiles}, fail=true;
-  const api={command:async c=>{calls.push(c);return c==='--sources-list'?ok({status:'ok',sources:[current]}):ok({status:'ok',jobs:[]});},readFile:async()=>'',
-    saveSources:async text=>{calls.push(text);if(fail)return {code:1,stdout:'',stderr:'busy'};
-      current={...current,url:HAGEZI_PRO_ID,dependencies:[pro]};return ok({status:'ok',sources:[current]});}};
-  const model=scope.run(()=>useSources(api,{...feedback(),toast:x=>notices.push(x)},memory()));
-  try {
-    await model.load();const row=model.rows.value[0],id=row.id;
-    model.changeProfile(row,HAGEZI_PRO_ID);
-    assert.equal(row.url,HAGEZI_PRO_ID);assert.equal(row.enabled,false);assert.deepEqual(row.dependencies,[pro]);
-    assert.equal(row.id,id);assert.equal(model.dirty.value,true);assert.equal(calls.length,2);
-    model.changeProfile(row,HAGEZI_ID);assert.equal(model.dirty.value,false);
-    model.changeProfile(row,'builtin:unknown');assert.equal(row.url,HAGEZI_ID);
-    model.changeProfile(row,HAGEZI_PRO_ID);await model.save();assert.equal(model.dirty.value,true);
-    fail=false;await model.save();assert.equal(model.dirty.value,false);
-    assert.equal(model.rows.value[0].url,HAGEZI_PRO_ID);assert.equal(model.rows.value[0].enabled,false);
-    assert.ok(calls.some(x=>x==='# disabled: '+HAGEZI_PRO_ID+'\n'));
-    assert.ok(!calls.some(x=>/^--(?:start|stop|reload|update-start|source-test)/.test(x)));
-    model.edit();model.editor.value.url=HAGEZI_ID;assert.equal(model.applyEdit(),false);
-  } finally {scope.stop();}
 });
 
 test('engine waits distinguish error, query, early exit, bad route and actual timeout', async () => {
@@ -246,9 +220,9 @@ test('WebView denied localStorage getter does not prevent source loading or sync
 test('missing persisted jobs pause mutation until explicit backend recovery, without an endless spinner', async () => {
   const scope = effectScope(), storage = memory();
   storage.setItem('ad-killer-by-nfqueue-update-job', '123-456');
-  storage.setItem('ad-killer-by-nfqueue-source-test', JSON.stringify({ id: '987-654', url: HAGEZI_ID }));
+  storage.setItem('ad-killer-by-nfqueue-source-test', JSON.stringify({ id: '987-654', url: 'https://example.org' }));
   const api = {
-    command: async args => args === '--jobs-list' ? ok({ status: 'ok', jobs: [] }) : args === '--sources-list' ? ok({ status: 'ok', sources: [{ url: HAGEZI_ID }] }) : { code: 1, stdout: '{"status":"not_found"}', stderr: '' },
+    command: async args => args === '--jobs-list' ? ok({ status: 'ok', jobs: [] }) : args === '--sources-list' ? ok({ status: 'ok', sources: [{ url: 'https://example.org' }] }) : { code: 1, stdout: '{"status":"not_found"}', stderr: '' },
     readFile: async () => '', readJob: async () => '',
   };
   const sources = scope.run(() => useSources(api, feedback(), storage));

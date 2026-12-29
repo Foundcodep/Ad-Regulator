@@ -55,7 +55,7 @@
 g++ -std=c++17 -Os -flto -fvisibility=hidden -ffunction-sections -fdata-sections \
   -Wl,--gc-sections -Wl,-s -pthread -Isrc \
   -DADK_MVP_DISABLE_LIBCURL \
-  -DMODULE_VERSION='"1.3.7"' -DMODULE_VERSION_CODE=13807 \
+  -DMODULE_VERSION='"1.3.8"' -DMODULE_VERSION_CODE=13808 \
   -DMODULE_RELEASE_CHANNEL='"stable"' -static \
   -o build/adk_mvp src/*.cpp -lz -ldl -lpthread
 

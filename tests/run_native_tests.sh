@@ -146,20 +146,12 @@ ${CXX:-c++} $COMPILE_FLAGS \
 
 "$BUILD_DIR/test_source_validator"
 
-${CXX:-c++} $COMPILE_FLAGS -I"$ROOT/src" \
-    "$ROOT/tests/test_hagezi_source.cpp" "$ROOT/src/hagezi_source.cpp" \
-    "$ROOT/src/source_validator.cpp" "$ROOT/src/rules.cpp" "$ROOT/src/rule_stream.cpp" \
-    "$ROOT/src/rule_bundle.cpp" "$ROOT/src/logging.cpp" "$ROOT/src/bounded_log.cpp" \
-    -lz -o "$BUILD_DIR/test_hagezi_source"
-"$BUILD_DIR/test_hagezi_source"
-
 ${CXX:-c++} $COMPILE_FLAGS -pthread -I"$ROOT/src" \
     "$ROOT/tests/test_source_sync.cpp" "$ROOT/src/source_sync.cpp" "$ROOT/src/source_cache.cpp" \
-    "$ROOT/src/net_policy.cpp" "$ROOT/src/hagezi_source.cpp" "$ROOT/src/source_validator.cpp" \
+    "$ROOT/src/net_policy.cpp" "$ROOT/src/source_validator.cpp" \
     "$ROOT/src/rules.cpp" "$ROOT/src/rule_stream.cpp" "$ROOT/src/rule_bundle.cpp" \
     "$ROOT/src/logging.cpp" "$ROOT/src/bounded_log.cpp" -lz -o "$BUILD_DIR/test_source_sync"
 "$BUILD_DIR/test_source_sync"
-PYTHONDONTWRITEBYTECODE=1 python3 "$ROOT/tests/test_hagezi_parity.py" "$BUILD_DIR/test_hagezi_source"
 
 ${CXX:-c++} $COMPILE_FLAGS -pthread \
     -I"$ROOT/src" \

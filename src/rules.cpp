@@ -381,6 +381,7 @@ void load_rule_files(RuleDB &db, int mode, const std::string &hosts,
     // 唯一规则库统一承载规范化域名规则(裸域名、||domain^、*.domain、@@ 白名单)。
     // AdGuard 分类文件仅作为兼容占位，不再加载。
     load(hosts, true, true, require_bundle_files);
+    db.white_source = db.white.size();
     (void)adguard;
     if (captured_custom) {
         std::istringstream lines(*captured_custom); std::string line;
@@ -398,6 +399,7 @@ void save_rule_stats(const RuleDB &db, const char *path) {
     snprintf(buf, sizeof(buf), "mode=%d\n", db.mode);          out += buf;
     snprintf(buf, sizeof(buf), "black=%zu\n", db.black.size()); out += buf;
     snprintf(buf, sizeof(buf), "white=%zu\n", db.white.size()); out += buf;
+    snprintf(buf, sizeof(buf), "white_source=%zu\n", db.white_source); out += buf;
     snprintf(buf, sizeof(buf), "updated_at=%ld\n", db.loaded_at); out += buf;
     write_file_atomic(path, out);
 }

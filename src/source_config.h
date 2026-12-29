@@ -1,7 +1,6 @@
 #pragma once
 
 #include "net_policy.h"
-#include "builtin_sources.h"
 #include <sstream>
 #include <string>
 #include <unordered_set>
@@ -29,7 +28,7 @@ inline bool parse_rule_sources(const std::string &text,
     std::istringstream input(text);
     std::unordered_set<std::string> urls;
     std::string line;
-    size_t ordinary_count = 0, builtin_count = 0;
+    size_t ordinary_count = 0;
     while (std::getline(input, line)) {
         size_t start = line.find_first_not_of(" \t\r");
         if (start == std::string::npos) continue;
@@ -40,37 +39,24 @@ inline bool parse_rule_sources(const std::string &text,
             enabled = false;
             line = line.substr(marker.size());
         } else if (line[0] == '#') continue;
-        const bool builtin = is_builtin_source(line);
-        if (!builtin && line.compare(0, 8, "builtin:") == 0) {
-            error = "未知内置来源，特殊配方不允许编辑";
-            return false;
-        }
-        if (strict && ((!builtin && !validate_download_url(line, &error)) || !urls.insert(line).second)) {
+        // 旧版本的内置特殊来源已彻底移除：历史配置中的 builtin: 行直接忽略，
+        // 保存配置后即从文件中清除。
+        if (line.compare(0, 8, "builtin:") == 0) continue;
+        if (strict && (!validate_download_url(line, &error) || !urls.insert(line).second)) {
             if (error.empty()) error = "来源地址重复";
             return false;
         }
         entries.push_back({line, enabled});
-        if (builtin) ++builtin_count; else ++ordinary_count;
-        if (ordinary_count > MAX_RULE_SOURCES || builtin_count > 1) {
-            error = "最多支持 64 个普通来源和 1 个内置特殊来源，内置项不得重复";
+        if (++ordinary_count > MAX_RULE_SOURCES) {
+            error = "最多支持 64 个规则来源";
             return false;
         }
     }
     return true;
 }
 
-// Legacy/custom lists get the immutable row without enabling new downloads.
-// Fresh installs already contain the enabled row from default_rule_sources_text.
-// Omitting it on save cannot delete it or change an existing enabled state.
-inline void retain_builtin_source(std::vector<RuleSource> &entries,
-                                  const std::vector<RuleSource> &previous = {}) {
-    for (const auto &entry : entries) if (is_builtin_source(entry.url)) return;
-    for (const auto &entry : previous) if (is_builtin_source(entry.url)) { entries.push_back(entry); return; }
-    entries.push_back({HAGEZI_SOURCE_ID, false});
-}
-
 inline std::string serialize_rule_sources(const std::vector<RuleSource> &entries) {
-    std::string text = "# AD_Killer_By_NFQUEUE rule sources; disabled entries are preserved\n";
+    std::string text = "# ADK_MVP rule sources; disabled entries are preserved\n";
     for (const auto &entry : entries)
         text += (entry.enabled ? "" : "# disabled: ") + entry.url + "\n";
     return text;

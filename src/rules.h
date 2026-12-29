@@ -55,6 +55,7 @@ struct RuleDB {
     RuleSet black;         // 黑名单(Hosts + AdGuard 黑 + 自定义黑)
     RuleSet white;         // 白名单(@@ 例外)
     long loaded_at = 0;    // 加载时间戳
+    size_t white_source = 0; // 来源规则库自带的 @@ 白名单数量
     int  mode = MODE_HOSTS_ONLY;      // 本版固定单一 Hosts 模式
     bool ok = false;       // 是否加载到至少一条规则
     bool load_valid = true; // 有效空分类与文件损坏必须区分

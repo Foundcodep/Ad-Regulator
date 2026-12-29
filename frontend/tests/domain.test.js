@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { committedSourceOrder, HAGEZI_ID, isPackage, jobObservation, lastJson, lines, normalizeSource, overlap, parseSourceSummary, publishedSummary, sourceHistory, sourceSnapshot, sourcesDiffer, sourceUrlError, validJob } from '../src/domain/rules.js';
+import { committedSourceOrder, isPackage, jobObservation, lastJson, lines, normalizeSource, overlap, parseSourceSummary, publishedSummary, sourceHistory, sourceSnapshot, sourcesDiffer, sourceUrlError, validJob } from '../src/domain/rules.js';
 
 test('strict URL/package/job validation and JSON log parsing', () => {
   assert.equal(sourceUrlError('https://example.org/a'), '');
-  assert.equal(sourceUrlError(HAGEZI_ID), '');
   for (const url of ['file:///tmp/a', 'ftp://example.org', 'https://user:pass@example.org', 'https://example.org/a\ncmd', 'https://example.org/\\x', 'invalid']) assert.ok(sourceUrlError(url), url);
   assert.ok(sourceUrlError('https://example.org', [{ id: 1, url: 'https://example.org' }]));
   assert.equal(sourceUrlError('https://example.org', [{ id: 1, url: 'https://example.org' }], 1), '');
@@ -13,8 +12,8 @@ test('strict URL/package/job validation and JSON log parsing', () => {
   assert.deepEqual(lastJson('some log\n{"running":false}\ntrailing noise'), { running: false });
 });
 
-test('builtin identity and committed draft ordering, precise dirty detection', () => {
-  assert.equal(normalizeSource({ url: HAGEZI_ID, enabled: false }, 0).locked, true);
+test('committed draft ordering and precise dirty detection', () => {
+  assert.equal(normalizeSource({ url: 'https://example.org', enabled: false }, 0).locked, false);
   const rows = [normalizeSource({ url: 'https://off.org', enabled: false }, 0), normalizeSource({ url: 'https://on.org', enabled: true }, 1)];
   const saved = sourceSnapshot(rows), order = committedSourceOrder(rows);
   assert.deepEqual(order, [1, 0]); assert.equal(sourcesDiffer(rows, saved), false);

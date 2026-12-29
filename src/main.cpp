@@ -30,7 +30,6 @@
 #include "queue_ownership.h"
 #include "startup_status.h"
 #include "cgroup_isolation.h"
-#include "hagezi_source.h"
 #include "source_preview.h"
 #include "module_update.h"
 #include "edit_config.h"
@@ -356,10 +355,7 @@ static int cmd_install() {
                 fprintf(stderr, "现有来源配置无效，未迁移: %s\n", error.c_str()); return false;
             }
             if (should_refresh_default_rule_sources(configured)) {
-                std::string profile = HAGEZI_SOURCE_ID;
-                bool enabled = false;
-                for (const auto &entry : entries) if (is_builtin_source(entry.url)) { profile = entry.url; enabled = entry.enabled; }
-                updated = default_rule_sources_text(profile, enabled);
+                updated = default_rule_sources_text();
             } else updated = migrate_source_defaults(configured);
             if (!parse_rule_sources(updated, entries, error, true)) {
                 fprintf(stderr, "迁移后的来源配置无效，未保存: %s\n", error.c_str()); return false;
@@ -1057,7 +1053,6 @@ static int cmd_update(const std::string &test_url = "") {
             log_line("更新", "来源配置错误: %s", error.c_str());
             return 1;
         }
-        retain_builtin_source(entries);
         std::set<std::string> enabled;
         for (const auto &entry : entries)
             if (entry.enabled && enabled.insert(entry.url).second) urls.push_back(entry.url);
@@ -1141,7 +1136,7 @@ static int cmd_update(const std::string &test_url = "") {
         report.url = url;
         report.attempts = download.attempt; report.max_attempts = retries + 1;
         SourceFormat format = recipe_source_format(url);
-        report.format = is_builtin_source(url) ? builtin_source_kind(url) : source_format_name(format);
+        report.format = source_format_name(format);
         RuleStreamLimits source_limits;
         source_limits.output_bytes = MAX_RULE_DECOMPRESSED_BYTES - aggregate_content_bytes;
         source_limits.lines = MAX_RULE_LINES - aggregate_source_lines;
@@ -1173,7 +1168,7 @@ static int cmd_update(const std::string &test_url = "") {
                 log_line("更新", "来源失败，独立重试: %s (%s)", url.c_str(), report.reason.c_str());
                 continue;
             }
-            report.status = sync.download_failed && !is_builtin_source(url) ? "download_error" : "content_rejected";
+            report.status = sync.download_failed ? "download_error" : "content_rejected";
             log_line("更新", "来源内容拒绝: %s (%s,有效率 %.2f%%)",
                      url.c_str(), validation.reason.c_str(),
                      validation.stats.valid_ratio_ppm / 10000.0);
@@ -1213,7 +1208,7 @@ static int cmd_update(const std::string &test_url = "") {
             source_reports[i].status == "content_rejected") continue;
         SourceUpdateReport skipped;
         skipped.url = urls[i]; skipped.status = prefetch.started(i) ? "content_rejected" : "not_attempted";
-        skipped.format = is_builtin_source(urls[i]) ? builtin_source_kind(urls[i]) : source_format_name(recipe_source_format(urls[i]));
+        skipped.format = source_format_name(recipe_source_format(urls[i]));
         skipped.reason = prefetch.started(i) ? "parallel_source_cancelled" : "earlier_source_failed_or_budget_cancelled";
         skipped.attempts = source_reports[i].attempts; skipped.max_attempts = retries + 1;
         source_index = i;
@@ -1390,7 +1385,7 @@ static int cmd_update_log(const std::string &id, const std::string &cursor) {
 // 由后端创建唯一任务并脱离 WebUI exec 会话。状态和日志均按 job_id 隔离。
 static int cmd_update_start(const std::string &test_url = "", const std::string &module_version = "", bool install_module = false, bool module_preview = false) {
     std::string error;
-    if (!test_url.empty() && !is_builtin_source(test_url) && !validate_download_url(test_url, &error)) {
+    if (!test_url.empty() && !validate_download_url(test_url, &error)) {
         fprintf(stderr, "%s\n", error.c_str());
         return 1;
     }
@@ -1608,9 +1603,14 @@ static int cmd_status() {
     std::string metrics = current_metrics_json(pid);
     long black = 0, white = 0, updated = 0;
     rule_counters(apply, pid, black, white, updated);
+    const char *stats_path = access(FILE_AVAILABLE_RULE_STATS, F_OK) == 0 ? FILE_AVAILABLE_RULE_STATS : FILE_RULE_STATS;
+    long white_source = atol(read_conf_value(stats_path, "white_source").c_str());
+    if (read_conf_value(stats_path, "white_source").empty() &&
+        access(FILE_RULE_STATS, F_OK) == 0)
+        white_source = atol(read_conf_value(FILE_RULE_STATS, "white_source").c_str());
     printf("{\"running\": %s, \"iptables_active\": %s, \"mode\": %d, \"scope\": %d, "
            "\"dev_mode\": %s, \"block_quic\": %s, \"enabled\": %s, \"manual_stop\": %s, \"autostart\": %s, "
-           "\"rules_black\": %ld, \"rules_white\": %ld, \"rules_updated_at\": %ld, "
+           "\"rules_black\": %ld, \"rules_white\": %ld, \"rules_white_source\": %ld, \"rules_updated_at\": %ld, "
            "\"ports\": \"53,80,443\", \"quic\": %s, \"table\": \"mangle\", "
            "\"metrics\": %s, \"state_file\": \"state.conf\", \"daemon_pid\":%d, \"daemon_image_current\":%s, \"route_check\":\"full\", \"apply\":%s, %s}\n",
            running ? "true" : "false",
@@ -1621,7 +1621,7 @@ static int cmd_status() {
            (enabled == "false" || enabled == "0") ? "false" : "true",
            (manual == "true" || manual == "1") ? "true" : "false",
            (autostart == "true" || autostart == "1") ? "true" : "false",
-           black, white, updated,
+           black, white, white_source, updated,
            engine_cfg.block_quic ? "true" : "false", metrics.c_str(), pid > 0 ? pid : 0,
            daemon_image_current(pid) ? "true" : "false", apply_json(apply).c_str(), engine_diagnostics_json(freezer, pid > 0).c_str());
     return 0;
@@ -1806,58 +1806,36 @@ static int cmd_sources(bool save) {
             fprintf(stderr, "规则同步或来源测试正在运行，请结束后保存\n");
             return 2;
         }
-        std::string previous_text;
-        std::vector<RuleSource> previous;
-        if (read_file(FILE_UPDATE_SOURCES, previous_text) &&
-            !parse_rule_sources(previous_text, previous, error)) {
+        std::string existing_text;
+        std::vector<RuleSource> existing;
+        if (read_file(FILE_UPDATE_SOURCES, existing_text) &&
+            !parse_rule_sources(existing_text, existing, error)) {
             fprintf(stderr, "现有来源配置无法读取：%s\n", error.c_str());
             return 1;
         }
-        retain_builtin_source(entries, previous);
         if (!write_initial_config(FILE_UPDATE_SOURCES, serialize_rule_sources(entries))) return 1;
-    } else retain_builtin_source(entries);
+    }
     printf("{\"status\":\"ok\",\"sources\":[");
     for (size_t i = 0; i < entries.size(); i++) {
         if (i) printf(",");
-        const bool builtin = is_builtin_source(entries[i].url);
         printf("{\"url\":%s,\"enabled\":%s,\"locked\":%s,\"name\":%s",
                source_json_string(entries[i].url).c_str(), entries[i].enabled ? "true" : "false",
-               builtin ? "true" : "false", source_json_string(recipe_source_name(entries[i].url)).c_str());
-        if (builtin) {
-            printf(",\"kind\":%s,\"dependencies\":[", source_json_string(builtin_source_kind(entries[i].url)).c_str());
-            const auto dependencies = builtin_source_urls(entries[i].url);
-            for (size_t j = 0; j < dependencies.size(); ++j)
-                printf("%s%s", j ? "," : "", source_json_string(dependencies[j]).c_str());
-            printf("],\"profiles\":[");
-            size_t profile_index = 0;
-            for (const char *profile : {HAGEZI_PRO_SOURCE_ID, HAGEZI_SOURCE_ID}) {
-                printf("%s{\"url\":%s,\"name\":%s,\"dependencies\":[", profile_index++ ? "," : "",
-                    source_json_string(profile).c_str(), source_json_string(builtin_source_name(profile)).c_str());
-                const auto parts = builtin_source_urls(profile);
-                for (size_t j = 0; j < parts.size(); ++j) printf("%s%s", j ? "," : "", source_json_string(parts[j]).c_str());
-                printf("]}");
-            }
-            printf("]");
-        }
+               "false", source_json_string(recipe_source_name(entries[i].url)).c_str());
         printf("}");
     }
     printf("]}\n");
     return 0;
 }
 
-// A read-only, bounded preview. Builtin recipes show both raw dependencies,
-// explicitly not the post-difference rule set. No config/history/job writes.
+// A read-only, bounded preview. No config/history/job writes.
 static int cmd_source_preview(const std::string &url, size_t characters) {
     std::vector<std::string> urls;
-    if (is_builtin_source(url)) urls = builtin_source_urls(url);
-    else {
-        std::string error;
-        if (!validate_download_url(url, &error)) {
-            printf("{\"status\":\"error\",\"message\":%s}\n", source_json_string(error).c_str());
-            return 1;
-        }
-        urls.push_back(url);
+    std::string error;
+    if (!validate_download_url(url, &error)) {
+        printf("{\"status\":\"error\",\"message\":%s}\n", source_json_string(error).c_str());
+        return 1;
     }
+    urls.push_back(url);
     std::string entries;
     bool success = true;
     WorkBudget preview_budget(25000, UINT64_MAX);

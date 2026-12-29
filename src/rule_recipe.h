@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <string>
 #include <vector>
-#include "builtin_sources.h"
 #include "source_config.h"
 
 // Formats:
@@ -43,12 +42,11 @@ inline std::string canonical_rule_source_url(const std::string &url) {
         return url == original || (!cdn.empty() && (url == cdn || url == github_rule_cdn_url(original, "fastly.jsdelivr.net")));
     };
     for (const auto &source : default_rule_recipe()) if (matches(source.url)) return source.url;
-    for (const char *dependency : {HAGEZI_PRO_URL, HAGEZI_FAKE_URL}) if (matches(dependency)) return dependency;
     return url;
 }
 inline std::vector<std::string> rule_source_endpoints(const std::string &component, const std::string &configured = "") {
     const auto canonical = canonical_rule_source_url(component);
-    bool known = canonical == HAGEZI_PRO_URL || canonical == HAGEZI_FAKE_URL;
+    bool known = false;
     for (const auto &source : default_rule_recipe()) known = known || canonical == source.url;
     const auto cdn = github_rule_cdn_url(canonical);
     if (!known || cdn.empty()) return {component};
@@ -74,7 +72,6 @@ inline SourceFormat recipe_source_format(const std::string &url) {
     return SourceFormat::AUTO;
 }
 inline const char *recipe_source_name(const std::string &url) {
-    if (is_builtin_source(url)) return builtin_source_name(url);
     const auto canonical = canonical_rule_source_url(url);
     for (const auto &source : default_rule_recipe())
         if (canonical == source.url) return source.name;
@@ -86,13 +83,12 @@ inline const char *source_format_name(SourceFormat format) {
     if (format == SourceFormat::HOSTS) return "hosts";
     return "auto";
 }
-inline std::string default_rule_sources_text(const std::string &builtin = HAGEZI_PRO_SOURCE_ID, bool enabled = true) {
-    std::string text = "# AD_Killer_By_NFQUEUE: " +
+inline std::string default_rule_sources_text() {
+    std::string text = "# ADK_MVP: " +
                        std::to_string(default_rule_recipe().size()) +
-                       " ordinary sources; built-in " + builtin_source_name(builtin) + (enabled ? " enabled\n" : " disabled\n");
+                       " conservative sources\n";
     for (const auto &source : default_rule_recipe())
         text += std::string("# ") + source.name + "\n" + source.url + "\n";
-    text += std::string(enabled ? "" : "# disabled: ") + builtin + "\n";
     return text;
 }
 
@@ -152,17 +148,6 @@ inline bool should_refresh_default_rule_sources(const std::string &configured) {
 // user policy. Only untouched frozen templates are replaced by the caller.
 // Append new defaults within the same count/byte limits as the editor.
 inline std::string migrate_source_defaults(const std::string &configured) {
-    struct AddedSource { const char *name; const char *url; };
-    static const AddedSource new_sources[] = {
-        {"HaGeZi Light DNS Blocklist", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/light.txt"},
-        {"AdRules DNS List", "https://adrules.top/dns.txt"},
-        {"hostsVN Threat", "https://raw.githubusercontent.com/bigdargon/hostsVN/master/extensions/threat/filter.txt"},
-        {"轻量广告拦截规则", "https://raw.githubusercontent.com/damengzhu/banad/main/jiekouAD.txt"},
-        {"anti-AD domains", "https://anti-ad.net/domains.txt"},
-        {"oisd big", "https://big.oisd.nl/domainswild2"},
-        {"1Hosts Lite", "https://raw.githubusercontent.com/badmojr/1Hosts/master/Lite/wildcards.txt"},
-        {"StevenBlack hosts", "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"},
-    };
     const std::string old_adrules = "https://adrules.top/adrules.txt";
     const std::string new_adrules = "https://adrules.top/dns.txt";
     const std::string old_chengfeng = "https://raw.githubusercontent.com/xinggsf/Adblock-Plus-Rule/master/rule.txt";
@@ -185,13 +170,14 @@ inline std::string migrate_source_defaults(const std::string &configured) {
         const auto stop = end == std::string::npos ? configured.size() : end + 1;
         input.push_back(configured.substr(begin, stop - begin));
         const auto url = address(input.back());
-        if (!url.empty()) original.insert(url);
+        if (!url.empty() && url.compare(0, 8, "builtin:") != 0) original.insert(url);
         begin = stop;
     }
     std::vector<std::string> output;
     std::unordered_set<std::string> present;
     for (const auto &raw : input) {
         const auto url = address(raw);
+        if (url.compare(0, 8, "builtin:") == 0) continue;
         if (url == old_adrules || url == old_chengfeng) {
             const auto replacement = url == old_adrules ? new_adrules : new_chengfeng;
             // An explicitly configured replacement wins, including its disabled
@@ -211,26 +197,7 @@ inline std::string migrate_source_defaults(const std::string &configured) {
         }
     }
     std::string result;
-    size_t builtin_at = std::string::npos;
-    for (const auto &raw : output) {
-        if (is_builtin_source(address(raw))) builtin_at = result.size();
-        result += raw;
-    }
-    if (!present.count(HAGEZI_SOURCE_ID) && !present.count(HAGEZI_PRO_SOURCE_ID)) {
-        const auto row = (result.empty() || result.back() == '\n' ? "" : "\n") + disabled + HAGEZI_SOURCE_ID + "\n";
-        if (row.size() <= MAX_SOURCE_CONFIG_BYTES - std::min(result.size(), MAX_SOURCE_CONFIG_BYTES)) {
-            builtin_at = result.size(); result += row; present.insert(HAGEZI_SOURCE_ID);
-        }
-    }
-    size_t ordinary = present.size() - present.count(HAGEZI_SOURCE_ID) - present.count(HAGEZI_PRO_SOURCE_ID);
-    size_t insert_at = builtin_at == std::string::npos ? result.size() : builtin_at;
-    for (const auto &source : new_sources) {
-        if (present.count(source.url) || ordinary >= MAX_RULE_SOURCES) continue;
-        const std::string row = (insert_at == 0 || result[insert_at - 1] == '\n' ? "" : "\n") +
-            std::string("# ") + source.name + "\n" + source.url + "\n";
-        if (row.size() > MAX_SOURCE_CONFIG_BYTES - std::min(result.size(), MAX_SOURCE_CONFIG_BYTES)) continue;
-        result.insert(insert_at, row); insert_at += row.size();
-        present.insert(source.url); ++ordinary;
-    }
+    for (const auto &raw : output) result += raw;
+    if (!result.empty() && result.back() != '\n') result += '\n';
     return result;
 }

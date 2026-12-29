@@ -4,7 +4,6 @@ import { effectScope, ref } from 'vue';
 import { useSourcePreview } from '../src/composables/useSourcePreview.js';
 import { useUiPreferences } from '../src/composables/useUiPreferences.js';
 import { shellQuote } from '../src/services/bridge.js';
-import { HAGEZI_ID, HAGEZI_PRO_ID } from '../src/domain/rules.js';
 
 const ok = previews => ({ code: 0, stdout: JSON.stringify({ status: 'ok', previews }), stderr: '' });
 const source = { url: "https://example.org/a'b" };
@@ -70,33 +69,6 @@ test('preview cache is scoped by count, expires, has bounded LRU and refresh fai
   } finally { scope.stop(); }
 });
 
-test('builtin dependencies run in parallel, independently show partial errors, do not mutate sources, and bound concurrency', async () => {
-  const scope = effectScope(), tasks = [], builtin = { url: HAGEZI_ID, enabled: false, locked: true,
-    dependencies: ['https://example.org/pro', 'https://example.org/fake'] };
-  const model = scope.run(() => useSourcePreview({ command: command => new Promise(resolve => tasks.push({ command, resolve })) }));
-  try {
-    const loading = model.open(builtin); await Promise.resolve();
-    assert.equal(tasks.length, 2);
-    tasks[0].resolve(ok([{ url: builtin.dependencies[0], text: '<script>not HTML</script>' }]));
-    await new Promise(resolve => setImmediate(resolve));
-    assert.equal(model.active.value.items[0].pending, false); assert.equal(model.active.value.items[1].pending, true);
-    tasks[1].resolve(ok([{ url: builtin.dependencies[1], error: 'TLS verification failed' }]));
-    await loading;
-    assert.match(model.active.value.items[1].error, /TLS/); assert.equal(builtin.enabled, false); assert.equal(builtin.locked, true);
-  } finally { scope.stop(); }
-});
-
-test('full Pro previews only its single Pro dependency and retains builtin identity on refresh', async () => {
-  const scope=effectScope(),commands=[],url='https://example.org/pro';
-  const model=scope.run(()=>useSourcePreview({command:async c=>{commands.push(c);return ok([{url,text:'*.fake.example.org\n'}]);}}));
-  try {
-    await model.open({url:HAGEZI_PRO_ID,dependencies:[url]});
-    assert.equal(model.active.value.builtin,true);assert.equal(model.active.value.items.length,1);
-    assert.equal(model.active.value.items[0].label,'Pro');assert.equal(commands.length,1);
-    await model.refresh();assert.equal(model.active.value.builtin,true);assert.equal(commands.length,2);
-  } finally {scope.stop();}
-});
-
 test('preview deduplicates in-flight reopen, blocks invalid protocols, rejects safely and discards late/disposed results', async () => {
   const scope = effectScope(), calls = [];
   let resolve;
@@ -113,18 +85,17 @@ test('preview deduplicates in-flight reopen, blocks invalid protocols, rejects s
   finally { otherScope.stop(); }
 });
 
-test('two preview workers bound cross-source concurrency and closing cancels queued work', async () => {
+test('preview close cancels queued work and leaves running requests bounded', async () => {
   const scope = effectScope(), jobs = [];
   const model = scope.run(() => useSourcePreview({ command: command => new Promise(resolve => jobs.push({ command, resolve })) }));
-  const builtin = { url: HAGEZI_ID, dependencies: ['https://example.org/pro', 'https://example.org/fake'] };
   try {
-    const pair = model.open(builtin); await Promise.resolve(); assert.equal(jobs.length, 2);
-    const queued = model.open({ url: 'https://example.org/queued' }); await Promise.resolve();
-    assert.equal(jobs.length, 2, 'third source must wait for a worker');
-    model.close(); await queued;
-    jobs[0].resolve(ok([{ url: builtin.dependencies[0], text: 'pro' }]));
-    jobs[1].resolve(ok([{ url: builtin.dependencies[1], text: 'fake' }]));
-    await pair;
+    const first = model.open({ url: 'https://example.org/a' }); await Promise.resolve(); assert.equal(jobs.length, 1);
+    const second = model.open({ url: 'https://example.org/b' }); await Promise.resolve(); assert.equal(jobs.length, 2);
+    const third = model.open({ url: 'https://example.org/c' }); await Promise.resolve(); assert.equal(jobs.length, 2, 'third source must wait for a worker');
+    model.close(); await third;
+    jobs[0].resolve(ok([{ url: 'https://example.org/a', text: 'x' }]));
+    jobs[1].resolve(ok([{ url: 'https://example.org/b', text: 'y' }]));
+    await Promise.all([first, second]);
     assert.equal(jobs.length, 2, 'closed queued source must not start');
     assert.equal(model.active.value, null);
   } finally { scope.stop(); }
