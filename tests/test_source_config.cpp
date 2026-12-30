@@ -12,7 +12,7 @@ int main() {
         return count;
     };
     // 默认规则配方固定为 6 个保守来源，不再包含任何内置 HaGeZi 特殊来源。
-    assert(default_rule_recipe().size() == 6);
+    assert(default_rule_recipe().size() == 8);
     assert(std::string(recipe_source_name("https://example.org/custom")).empty());
     for (const auto &source : default_rule_recipe()) {
         assert(std::string(recipe_source_name(source.url)) == source.name);
@@ -36,7 +36,7 @@ int main() {
 
     const auto defaults = default_rule_sources_text();
     assert(parse_rule_sources(defaults, entries, error, true));
-    assert(entries.size() == 6);
+    assert(entries.size() == 8);
     for (const auto &entry : entries) assert(entry.enabled);
     assert(defaults.find("builtin:") == std::string::npos);
     assert(defaults.find("hagezi") == std::string::npos);

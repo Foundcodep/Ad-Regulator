@@ -18,7 +18,7 @@ chmod go-w /data/adb 2>/dev/null
 chmod 755 "$MODPATH/adk_mvp" "$MODPATH/adk.sh" "$MODPATH/service.sh" \
     "$MODPATH/emulated-soft-reboot.sh" "$MODPATH/uninstall.sh" 2>/dev/null
 chmod 644 "$MODPATH/module.prop" "$MODPATH/webroot/index.html" \
-    "$MODPATH/default_sources.txt" 2>/dev/null
+    "$MODPATH/default_sources.txt" "$MODPATH/default_whitelist.txt" 2>/dev/null
 
 DATA_DIR=/data/adb/ADK_MVP
 mkdir -p "$DATA_DIR/config" "$DATA_DIR/rules" "$DATA_DIR/run" \
@@ -47,6 +47,10 @@ if [ "$EXIT_CODE" -ne 0 ]; then
     abort "install failed ($EXIT_CODE)"
 fi
 
+# 首次安装写入默认登录白名单；已有自定义规则保持不变。
+if [ ! -s "$DATA_DIR/config/custom_rules.txt" ] && [ -s "$MODPATH/default_whitelist.txt" ]; then
+    cp -f "$MODPATH/default_whitelist.txt" "$DATA_DIR/config/custom_rules.txt" 2>/dev/null
+fi
 for name in custom_rules.txt app_whitelist.txt app_intercept.txt; do
     [ -f "$DATA_DIR/config/$name" ] || : > "$DATA_DIR/config/$name" 2>/dev/null
     chmod 600 "$DATA_DIR/config/$name" 2>/dev/null

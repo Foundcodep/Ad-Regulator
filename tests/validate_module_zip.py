@@ -14,6 +14,7 @@ REQUIRED = {
     "customize.sh",
     "uninstall.sh",
     "default_sources.txt",
+    "default_whitelist.txt",
     "webroot/index.html",
     "README.md",
     "LICENSE",

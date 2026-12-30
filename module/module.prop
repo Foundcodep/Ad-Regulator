@@ -1,7 +1,7 @@
 id=ADK_MVP
 name=Ad Regulator MVP
-version=v1.3.9
-versionCode=13809
+version=v1.3.10
+versionCode=13810
 releaseChannel=stable
 updateJson=https://github.com/Foundcodep/Ad-Regulator/releases/latest/download/update.json
 author=dp

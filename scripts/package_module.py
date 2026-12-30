@@ -20,6 +20,7 @@ FILES = (
     ("customize.sh", 0o755),
     ("uninstall.sh", 0o755),
     ("default_sources.txt", 0o644),
+    ("default_whitelist.txt", 0o644),
     ("webroot/index.html", 0o644),
     ("README.md", 0o644),
     ("LICENSE", 0o644),
