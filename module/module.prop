@@ -1,8 +1,8 @@
 id=ADK_MVP
 name=Ad Regulator MVP
-version=v1.3.10
-versionCode=13810
+version=v1.3.11
+versionCode=13811
 releaseChannel=stable
 updateJson=https://github.com/Foundcodep/Ad-Regulator/releases/latest/download/update.json
 author=dp
-description=ADK_MVP 单一 Hosts 模式版：双 NFQUEUE、connmark、规则 generation/同步、应用名单、离线 WebUI、GitHub 在线更新；已彻底移除 HaGeZi 内置来源，来源自带 @@ 白名单随同步自动合并。
+description=ADK_MVP 单一 Hosts 模式版：双 NFQUEUE、connmark、规则 generation/同步、应用名单、离线 WebUI、GitHub 在线更新；自定义黑白名单优先级最高，可覆盖来源自带 @@ 放行规则。

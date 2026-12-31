@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <fstream>
 #include <sstream>
 #include <cerrno>
 #include <sys/stat.h>
@@ -293,6 +294,16 @@ bool parse_adguard_rule(const std::string &raw, ParsedDomainRule &rule) {
     return true;
 }
 
+static void add_rule_to_sets(const ParsedDomainRule &rule, RuleSet &black, RuleSet &white) {
+    if (rule.white) {
+        if (rule.suffix) white.add_suffix(rule.domain);
+        else             white.add_exact(rule.domain);
+    } else {
+        if (rule.suffix) black.add_suffix(rule.domain);
+        else             black.add_exact(rule.domain);
+    }
+}
+
 int parse_adguard_line(const std::string &raw, RuleDB &db) {
     ParsedDomainRule rule;
     if (!parse_adguard_rule(raw, rule)) {
@@ -301,13 +312,21 @@ int parse_adguard_line(const std::string &raw, RuleDB &db) {
         }
         return 0;
     }
-    if (rule.white) {
-        if (rule.suffix) db.white.add_suffix(rule.domain);
-        else        db.white.add_exact(rule.domain);
-    } else {
-        if (rule.suffix) db.black.add_suffix(rule.domain);
-        else        db.black.add_exact(rule.domain);
+    add_rule_to_sets(rule, db.black, db.white);
+    return 1;
+}
+
+// 自定义规则单独保存到最高优先级集合，同时并入总统计。
+int parse_custom_line(const std::string &raw, RuleDB &db) {
+    ParsedDomainRule rule;
+    if (!parse_adguard_rule(raw, rule)) {
+        if (rule.invalid_domain) {
+            if (rule.white) db.white.bad_lines++; else db.black.bad_lines++;
+        }
+        return 0;
     }
+    add_rule_to_sets(rule, db.custom_black, db.custom_white);
+    add_rule_to_sets(rule, db.black, db.white);
     return 1;
 }
 
@@ -385,9 +404,23 @@ void load_rule_files(RuleDB &db, int mode, const std::string &hosts,
     (void)adguard;
     if (captured_custom) {
         std::istringstream lines(*captured_custom); std::string line;
-        while (db.load_valid && std::getline(lines, line)) parse_adguard_line(line, db);
-    } else load(custom, true, false, false);
-    if (!db.load_valid) { db.black.clear(); db.white.clear(); }
+        while (db.load_valid && std::getline(lines, line)) parse_custom_line(line, db);
+    } else {
+        struct stat info {};
+        const int status = stat(custom.c_str(), &info);
+        if (!(status != 0 && errno == ENOENT) &&
+            !(status == 0 && S_ISREG(info.st_mode) && info.st_size == 0)) {
+            std::ifstream input(custom);
+            if (!input) {
+                db.load_valid = false;
+                db.load_error = "规则文件读取或完整性校验失败: " + custom;
+            } else {
+                std::string line;
+                while (db.load_valid && std::getline(input, line)) parse_custom_line(line, db);
+            }
+        }
+    }
+    if (!db.load_valid) { db.black.clear(); db.white.clear(); db.custom_black.clear(); db.custom_white.clear(); }
     db.loaded_at = (long)now_epoch();
     db.ok = db.load_valid && (db.black.size() + db.white.size()) > 0;
 }
@@ -400,6 +433,8 @@ void save_rule_stats(const RuleDB &db, const char *path) {
     snprintf(buf, sizeof(buf), "black=%zu\n", db.black.size()); out += buf;
     snprintf(buf, sizeof(buf), "white=%zu\n", db.white.size()); out += buf;
     snprintf(buf, sizeof(buf), "white_source=%zu\n", db.white_source); out += buf;
+    snprintf(buf, sizeof(buf), "custom_black=%zu\n", db.custom_black.size()); out += buf;
+    snprintf(buf, sizeof(buf), "custom_white=%zu\n", db.custom_white.size()); out += buf;
     snprintf(buf, sizeof(buf), "updated_at=%ld\n", db.loaded_at); out += buf;
     write_file_atomic(path, out);
 }
@@ -424,6 +459,12 @@ void publish_rules_snapshot(RuleSnapshot snapshot) {
 // 四态匹配:白名单优先,其次黑名单(精确 → 后缀),未命中默认放行
 Verdict match_domain(const std::string &domain) {
     RuleSnapshot snapshot = rules_snapshot();
+    // 自定义规则优先级最高：自定义白名单 > 自定义黑名单 > 来源白名单 > 来源黑名单。
+    if (snapshot->custom_white.classify(domain) != RuleSet::Hit::NONE)
+        return Verdict::PASS_WHITELIST;
+    RuleSet::Hit custom = snapshot->custom_black.classify(domain);
+    if (custom == RuleSet::Hit::EXACT) return Verdict::BLOCK_EXACT;
+    if (custom == RuleSet::Hit::SUFFIX) return Verdict::BLOCK_SUFFIX;
     if (snapshot->white.classify(domain) != RuleSet::Hit::NONE)
         return Verdict::PASS_WHITELIST;
     RuleSet::Hit h = snapshot->black.classify(domain);

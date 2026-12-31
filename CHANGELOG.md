@@ -1,3 +1,9 @@
+# v1.3.11
+
+- 自定义黑白名单优先级最高：自定义白名单 > 自定义黑名单 > 来源自带 @@ 白名单 > 来源黑名单
+- 手动加入黑名单的广告域不再被来源自带 @@ 放行规则覆盖（例如 anti-AD 放行的 ad.10010.com、app.adjust.com、log.mmstat.com 等）
+- 规则统计新增 custom_black / custom_white 计数，规则页可区分自定义层与来源层
+
 # v1.3.10
 
 - 默认规则源新增 2 个国内来源：anti-AD AdGuard 版、AWAvenue Only.Ads，均使用引擎原生 AdGuard 后辍格式

@@ -54,6 +54,8 @@ private:
 struct RuleDB {
     RuleSet black;         // 黑名单(Hosts + AdGuard 黑 + 自定义黑)
     RuleSet white;         // 白名单(@@ 例外)
+    RuleSet custom_black;  // 自定义黑名单：覆盖来源自带白名单
+    RuleSet custom_white;  // 自定义白名单：最高优先级放行
     long loaded_at = 0;    // 加载时间戳
     size_t white_source = 0; // 来源规则库自带的 @@ 白名单数量
     int  mode = MODE_HOSTS_ONLY;      // 本版固定单一 Hosts 模式
@@ -62,7 +64,7 @@ struct RuleDB {
     std::string load_error;
     std::string generation; // immutable bundle ID, or legacy for fixed files
 
-    void finalize() const { black.finalize(); white.finalize(); }
+    void finalize() const { black.finalize(); white.finalize(); custom_black.finalize(); custom_white.finalize(); }
 };
 
 // 单行解析(返回是否成功加入规则)
@@ -82,6 +84,7 @@ bool parse_hosts_rule(const std::string &line, ParsedDomainRule &rule);
 bool parse_recipe_hosts_rule(const std::string &line, ParsedDomainRule &rule);
 int parse_hosts_line(const std::string &line, RuleDB &db);
 int parse_adguard_line(const std::string &line, RuleDB &db);
+int parse_custom_line(const std::string &line, RuleDB &db);
 
 // 从文件加载(gzip 自动解压):adguard=true 按 AdGuard 语法,否则 Hosts 语法
 int load_rule_file(const char *path, bool adguard, RuleDB &db);
