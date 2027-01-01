@@ -272,6 +272,27 @@ static std::string build_generation(const char *tb,
         if (!shell_ok("%s -t mangle -A %s -p tcp %s -j NFQUEUE --queue-num 1 --queue-bypass",
                       tb, cfg.chain.c_str(), fakeip_match))
             return std::string(tb) + " 假 IP 连接分类规则失败";
+
+        // SingBox eBPF 会在 connect 阶段把被代理应用的 DNS/socket 目的地改写为
+        // 自己的回环监听端口（端口由进程随机选择，每次启动都变化），绕开固定
+        // 端口与假 IP 规则。引擎接管所有发往 127.0.0.1 的 UDP（DNS 劫持）
+        // 与被代理 TCP，由规则库判定：黑名单域名 NXDOMAIN 后丢弃原包，fakeip
+        // 应答根本不会产生；TCP 按 SNI/Host 走 connmark 分类。广告拦截完全
+        // 由引擎决定，SingBox 只管代理分流与免流。
+        const char *listener_udp = "-d 127.0.0.1";
+        const char *listener_tcp = "-d 127.0.0.1";
+        if (!shell_ok("%s -t mangle -A %s -p udp %s -j NFQUEUE --queue-num 0 --queue-bypass",
+                      tb, cfg.chain.c_str(), listener_udp))
+            return std::string(tb) + " 劫持端口 DNS 规则失败";
+        if (!shell_ok("%s -t mangle -A %s -p tcp %s -m connmark --mark " BLOCK_CONNMARK_SPEC " -j DROP",
+                      tb, cfg.chain.c_str(), listener_tcp))
+            return std::string(tb) + " 劫持端口连接级 DROP 规则失败";
+        if (!shell_ok("%s -t mangle -A %s -p tcp %s -m connmark --mark " PASS_CONNMARK_SPEC " -j RETURN",
+                      tb, cfg.chain.c_str(), listener_tcp))
+            return std::string(tb) + " 劫持端口已分类放行规则失败";
+        if (!shell_ok("%s -t mangle -A %s -p tcp %s -j NFQUEUE --queue-num 1 --queue-bypass",
+                      tb, cfg.chain.c_str(), listener_tcp))
+            return std::string(tb) + " 劫持端口连接分类规则失败";
     }
 
     if (!shell_ok("%s -t mangle -A %s -j RETURN", tb, cfg.chain.c_str()))
@@ -548,6 +569,10 @@ bool iptables_validate_ruleset(const IptablesConfig &cfg,
     int fakeip_marked_drop = 0;
     int fakeip_marked_pass = 0;
     int fakeip_queue = 0;
+    int listener_udp_dns = 0;
+    int listener_marked_drop = 0;
+    int listener_marked_pass = 0;
+    int listener_queue = 0;
     int main_return = 0;
     for (const auto &line : main_rules) {
         const auto tokens = split_tokens(line);
@@ -576,6 +601,32 @@ bool iptables_validate_ruleset(const IptablesConfig &cfg,
                 return false;
             }
             fakeip_queue++;
+        } else if (has_pair(tokens, "-d", "127.0.0.1/32") ||
+                   has_pair(tokens, "-d", "127.0.0.1")) {
+            const bool is_listener = true;
+            if (is_listener && is_udp && is_nfqueue && bypass &&
+                has_pair(tokens, "--queue-num", "0")) {
+                listener_udp_dns++;
+            } else if (is_listener && is_tcp && has_pair(tokens, "-m", "connmark") &&
+                       has_pair(tokens, "--mark", BLOCK_CONNMARK_SPEC) &&
+                       has_pair(tokens, "-j", "DROP")) {
+                listener_marked_drop++;
+            } else if (is_listener && is_tcp && has_pair(tokens, "-m", "connmark") &&
+                       has_pair(tokens, "--mark", PASS_CONNMARK_SPEC) &&
+                       has_pair(tokens, "-j", "RETURN")) {
+                listener_marked_pass++;
+            } else if (is_listener && is_tcp && is_nfqueue && bypass &&
+                       has_pair(tokens, "--queue-num", "1")) {
+                if (listener_marked_drop != 1 || listener_marked_pass != 1) {
+                    set_validation_error(
+                        error, "劫持端口 connmark DROP/RETURN 必须位于 queue 之前");
+                    return false;
+                }
+                listener_queue++;
+            } else {
+                set_validation_error(error, "主链包含未知或不完整的劫持端口规则");
+                return false;
+            }
         } else if (is_fakeip) {
             set_validation_error(error, "主链包含未知或不完整的假 IP 规则");
             return false;
@@ -674,9 +725,13 @@ bool iptables_validate_ruleset(const IptablesConfig &cfg,
     }
     const bool fakeip_ok = snapshot.ipv6
         ? (fakeip_udp_dns == 0 && fakeip_marked_drop == 0 &&
-           fakeip_marked_pass == 0 && fakeip_queue == 0)
+           fakeip_marked_pass == 0 && fakeip_queue == 0 &&
+           listener_udp_dns == 0 && listener_marked_drop == 0 &&
+           listener_marked_pass == 0 && listener_queue == 0)
         : (fakeip_udp_dns == 1 && fakeip_marked_drop == 1 &&
-           fakeip_marked_pass == 1 && fakeip_queue == 1);
+           fakeip_marked_pass == 1 && fakeip_queue == 1 &&
+           listener_udp_dns == 1 && listener_marked_drop == 1 &&
+           listener_marked_pass == 1 && listener_queue == 1);
     if (!fakeip_ok) {
         set_validation_error(error, "假 IP 回环拦截规则数量不正确");
         return false;

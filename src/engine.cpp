@@ -251,7 +251,7 @@ static bool on_dns_packet(const NfqPacket &pkt, void *ud) {
         if (verdict == Verdict::BLOCK_EXACT || verdict == Verdict::BLOCK_SUFFIX)
             blocked = true;
     }
-    if (blocked && v.dst_port == 53) {
+    if (blocked) {
         auto response = dns_negative_packet(pkt.payload, pkt.payload_len, pkt.hw_proto);
         if (send_fast_response(QUEUE_DNS, response, pkt.outdev)) {
             g_metrics.record_dns_negative();
@@ -259,9 +259,6 @@ static bool on_dns_packet(const NfqPacket &pkt, void *ud) {
         }
         // Never turn an unsupported DNS packet into a silent resolver timeout.
     }
-    // eBPF 透明代理会把 DNS 查询重定向到回环非 53 端口，此时无法合成与
-    // 原套接字五元组匹配的 NXDOMAIN 回包，安全放行并在 TLS/HTTP 队列按
-    // SNI/Host 做连接级拦截。
     return send_verdict(fd, QUEUE_DNS, pkt.id, NF_ACCEPT_);
 }
 

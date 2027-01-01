@@ -66,6 +66,18 @@ int main() {
         assert(dns_negative_packet(request.data(), request.size(), hw).empty());
         dns = query(); dns[2] = 0x81; request = udp(version, dns);
         assert(dns_negative_packet(request.data(), request.size(), hw).empty());
+        // SingBox 劫持端口（37529/36621）：回包源端口必须等于请求目的端口，
+        // 才能让发起方 socket 五元组匹配。
+        for (int hijack_port : {37529, 36621}) {
+            request = udp(version, query(), hijack_port);
+            response = dns_negative_packet(request.data(), request.size(), hw);
+            assert(!response.empty());
+            check_checksum(response);
+            TransportView h;
+            assert(decode_ip_transport(response.data(), response.size(), hw, h));
+            assert(h.src_port == hijack_port && h.dst_port == 53001);
+            assert(h.payload[3] == 0x83);
+        }
         request = udp(version, std::vector<uint8_t>(1400, 0xab), 443);
         response = udp_unreachable_packet(request.data(), request.size(), hw);
         assert(!response.empty() && response.size() <= 1280); check_checksum(response);

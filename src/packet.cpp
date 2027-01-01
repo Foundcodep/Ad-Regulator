@@ -342,7 +342,7 @@ std::vector<uint8_t> dns_negative_packet(const uint8_t *packet, size_t len,
                                          uint16_t hw_proto) {
     TransportView v;
     if (!decode_ip_transport(packet, len, hw_proto, v) || v.truncated ||
-        v.protocol != TransportProtocol::UDP || v.dst_port != 53 ||
+        v.protocol != TransportProtocol::UDP ||
         v.src_port == 53 || v.payload_len < 12 || v.payload_len > 4000)
         return {};
     // Do not discard IP options/extension headers or rely on stale skb offsets.
@@ -371,7 +371,9 @@ std::vector<uint8_t> dns_negative_packet(const uint8_t *packet, size_t len,
     const size_t ip_len = v.ip_version == 4 ? 20 : 40, udp_len = 8 + end;
     std::vector<uint8_t> out = reply_header(v, 17, udp_len);
     uint8_t *udp = out.data() + ip_len, *reply = udp + 8;
-    write_be16(udp, 53); write_be16(udp + 2, v.src_port); write_be16(udp + 4, udp_len);
+    // 回复源端口必须与请求目的端口一致（53 或 SingBox 劫持端口 37529/36621），
+    // 否则发起方 socket 的五元组不匹配，会继续等待超时。
+    write_be16(udp, v.dst_port); write_be16(udp + 2, v.src_port); write_be16(udp + 4, udp_len);
     memcpy(reply, dns, end);
     reply[2] = static_cast<uint8_t>(0x80 | (dns[2] & 1)); // QR + original RD
     reply[3] = static_cast<uint8_t>(0x83 | (dns[3] & 0x10)); // RA + NXDOMAIN, clear AD

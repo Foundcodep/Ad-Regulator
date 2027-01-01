@@ -90,6 +90,14 @@ IptablesRulesetSnapshot valid_snapshot(const IptablesConfig &cfg,
     snapshot.main_lines.push_back(
         "-A " + main_chain + " -p tcp -m iprange --dst-range 127.0.0.2-127.255.255.254 "
         "-j NFQUEUE --queue-num 1 --queue-bypass");
+    snapshot.main_lines.push_back(
+        "-A " + main_chain + " -d 127.0.0.1/32 -p udp -j NFQUEUE --queue-num 0 --queue-bypass");
+    snapshot.main_lines.push_back(
+        "-A " + main_chain + " -d 127.0.0.1/32 -p tcp -m connmark --mark " BLOCK_CONNMARK_SPEC " -j DROP");
+    snapshot.main_lines.push_back(
+        "-A " + main_chain + " -d 127.0.0.1/32 -p tcp -m connmark --mark " PASS_CONNMARK_SPEC " -j RETURN");
+    snapshot.main_lines.push_back(
+        "-A " + main_chain + " -d 127.0.0.1/32 -p tcp -j NFQUEUE --queue-num 1 --queue-bypass");
     snapshot.main_lines.push_back("-A " + main_chain + " -j RETURN");
 
     if (cfg.scope == SCOPE_PER_APP) {

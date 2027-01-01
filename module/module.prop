@@ -1,8 +1,8 @@
 id=ADK_MVP
 name=Ad Regulator MVP
-version=v1.3.11
-versionCode=13811
+version=v1.3.12
+versionCode=13812
 releaseChannel=stable
 updateJson=https://github.com/Foundcodep/Ad-Regulator/releases/latest/download/update.json
 author=dp
-description=ADK_MVP 单一 Hosts 模式版：双 NFQUEUE、connmark、规则 generation/同步、应用名单、离线 WebUI、GitHub 在线更新；自定义黑白名单优先级最高，可覆盖来源自带 @@ 放行规则。
+description=ADK_MVP 单一 Hosts 模式版：双 NFQUEUE、connmark、规则 generation/同步、应用名单、离线 WebUI、GitHub 在线更新；自定义黑白名单优先级最高；内核防火墙接管 eBPF/SingBox DNS 劫持端口，广告拦截完全由引擎决定。
